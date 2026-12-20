@@ -8,7 +8,10 @@ const template = await readFile(
   "utf8",
 );
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 375, height: 950 } });
+const context = await browser.newContext({
+  viewport: { width: 375, height: 950 },
+});
+const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const open = (route) => page.goto(base + route, { waitUntil: "networkidle" });
@@ -107,7 +110,7 @@ try {
     .waitFor();
   await fits("Mobile expanded import preview");
   assert.equal((await saved()).length, 0, "Preview must never create drafts");
-  const otherTab = await page.context().newPage();
+  const otherTab = await context.newPage();
   await otherTab.goto(base + "/supplier/products/new", {
     waitUntil: "networkidle",
   });

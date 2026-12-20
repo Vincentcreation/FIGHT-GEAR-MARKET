@@ -185,7 +185,10 @@ function CatalogImporter() {
 
       {imported ? (
         <section className="callout import-result" aria-label="Import result">
-          <h2>{imported.length} drafts created</h2>
+          <h2>
+            {imported.length} {imported.length === 1 ? "draft" : "drafts"}{" "}
+            created
+          </h2>
           <p role="status">
             Your products are private. Add their photos, check the details and
             submit each draft for review.
@@ -294,14 +297,18 @@ function CatalogImporter() {
                 </div>
               ) : (
                 <p role="status">
-                  {preview.products.length} products · {preview.variantCount}{" "}
-                  variants · Prices in USD
+                  {preview.products.length}{" "}
+                  {preview.products.length === 1 ? "product" : "products"} ·{" "}
+                  {preview.variantCount}{" "}
+                  {preview.variantCount === 1 ? "variant" : "variants"} · Prices
+                  in USD
                 </p>
               )}
               {preview.products.map((product) => (
                 <details key={product.key} className="import-product">
                   <summary>
-                    {product.name} · {product.variants.length} variants
+                    {product.name} · {product.variants.length}{" "}
+                    {product.variants.length === 1 ? "variant" : "variants"}
                   </summary>
                   <p className="muted">
                     {CATEGORY_LABELS[product.category]} · Product key:{" "}
@@ -354,7 +361,7 @@ function CatalogImporter() {
                   >
                     {busy
                       ? "Importing…"
-                      : `Create ${preview.products.length} drafts`}
+                      : `Create ${preview.products.length} ${preview.products.length === 1 ? "draft" : "drafts"}`}
                   </button>
                 </div>
               ) : null}
