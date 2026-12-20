@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { brands } from "@/data/catalog";
+import { usePortal } from "@/context/PortalContext";
 import { CATEGORY_LABELS, type Category } from "@/lib/types";
 
 type Props = {
@@ -19,6 +19,7 @@ function buildHref(next: { brand?: string; category?: string }) {
 }
 
 export function CatalogFilters({ brand, category }: Props) {
+  const { brands } = usePortal();
   const categories = useMemo(
     () => Object.entries(CATEGORY_LABELS) as Array<[Category, string]>,
     [],
@@ -39,7 +40,9 @@ export function CatalogFilters({ brand, category }: Props) {
             <Link
               key={entry.id}
               href={buildHref({ brand: entry.slug, category })}
-              className={brand === entry.slug ? "filter-chip is-active" : "filter-chip"}
+              className={
+                brand === entry.slug ? "filter-chip is-active" : "filter-chip"
+              }
             >
               {entry.name}
             </Link>
@@ -59,7 +62,9 @@ export function CatalogFilters({ brand, category }: Props) {
             <Link
               key={value}
               href={buildHref({ brand, category: value })}
-              className={category === value ? "filter-chip is-active" : "filter-chip"}
+              className={
+                category === value ? "filter-chip is-active" : "filter-chip"
+              }
             >
               {label}
             </Link>

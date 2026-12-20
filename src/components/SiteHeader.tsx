@@ -9,6 +9,8 @@ import { usePortal } from "@/context/PortalContext";
 
 const links = [
   { href: "/catalog", label: "Catalog" },
+  { href: "/brands", label: "Brands" },
+  { href: "/sell", label: "Sell on FGM" },
   { href: "/commission", label: "Commission" },
   { href: "/portal", label: "Portal" },
 ];

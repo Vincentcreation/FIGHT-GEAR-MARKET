@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { ProductGallery } from "./ProductGallery";
 import { AddToCartForm } from "@/components/AddToCartForm";
-import {
-  getBrandById,
-  getProductBySlug as getSeedProduct,
-} from "@/data/catalog";
+import { getProductBySlug as getSeedProduct } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 import { CATEGORY_LABELS } from "@/lib/types";
 
 export function ProductPageClient({ slug }: { slug: string }) {
-  const { getProductBySlug, hydrated, mode } = usePortal();
+  const { getProductBySlug, hydrated, mode, brands } = usePortal();
   const seedProduct = mode === "demo" ? getSeedProduct(slug) : undefined;
   const product =
     seedProduct ?? (hydrated ? getProductBySlug(slug) : undefined);
@@ -32,7 +29,7 @@ export function ProductPageClient({ slug }: { slug: string }) {
     );
   }
 
-  const brand = getBrandById(product.brandId);
+  const brand = brands.find((entry) => entry.id === product.brandId);
 
   return (
     <div className="product-layout">

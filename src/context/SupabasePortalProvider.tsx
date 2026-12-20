@@ -23,11 +23,21 @@ import {
 import { PortalContext, type PortalContextValue } from "./portal-context";
 import type { PortalListing } from "@/lib/portal";
 import { ProductInputError } from "@/lib/product-validation";
+import {
+  decideSupplierApplication,
+  submitSupplierApplication,
+} from "@/lib/supabase/applications";
+import type {
+  PortalIdentity,
+  SupplierApplication,
+} from "@/lib/supplier-applications";
 
 const emptySnapshot: PortalSnapshot = {
   account: null,
   listings: [],
   products: [],
+  brands: [],
+  applications: [],
 };
 
 export function SupabasePortalProvider({ children }: { children: ReactNode }) {
@@ -40,6 +50,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   const writing = useRef(false);
   const [hydrated, setHydrated] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [identity, setIdentity] = useState<PortalIdentity | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -72,11 +83,21 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
           if (nextUser !== userId.current) {
             ++version.current;
             userId.current = nextUser;
-            latest.current = { ...latest.current, account: null, listings: [] };
+            latest.current = {
+              ...latest.current,
+              account: null,
+              listings: [],
+              applications: [],
+            };
             setSnapshot(latest.current);
             setHydrated(false);
           }
           setSignedIn(nextUser !== null);
+          setIdentity(
+            session?.user
+              ? { id: session.user.id, email: session.user.email ?? "" }
+              : null,
+          );
           clearTimeout(timer);
           // Query outside the auth callback so token refresh can release its lock.
           timer = setTimeout(() => void load(), 0);
@@ -178,6 +199,52 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function mutateApplication(
+    operation: () => Promise<SupplierApplication>,
+  ) {
+    const owner = userId.current;
+    if (writing.current || !owner) return null;
+    writing.current = true;
+    setError(null);
+    try {
+      const result = await operation();
+      if (!mounted.current || owner !== userId.current) return null;
+      await load();
+      return owner === userId.current ? result : null;
+    } catch (error) {
+      if (mounted.current && owner === userId.current)
+        setError(
+          error instanceof ProductInputError
+            ? error.message
+            : "Could not save the application. Refresh and check its status or brand name before trying again.",
+        );
+      return null;
+    } finally {
+      writing.current = false;
+    }
+  }
+
+  async function signUpWithPassword(
+    email: string,
+    password: string,
+  ): Promise<"signed_in" | "confirmation_required" | "error"> {
+    setError(null);
+    try {
+      const { data, error } = await getBrowserSupabase().auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: window.location.origin + "/sell" },
+      });
+      if (error) throw error;
+      return data.session ? "signed_in" : "confirmation_required";
+    } catch {
+      setError(
+        "Could not create the account. Try signing in or use a different password.",
+      );
+      return "error";
+    }
+  }
+
   const { account, listings, products } = snapshot;
   const value: PortalContextValue = {
     mode: "supabase",
@@ -185,6 +252,36 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     signedIn,
     error,
     account,
+    identity,
+    brands: snapshot.brands,
+    applications: snapshot.applications,
+    demoAccounts: [],
+    startDemoApplication: () => {},
+    signUpWithPassword,
+    submitApplication: (input, expectedRevision) =>
+      mutateApplication(() => {
+        if (!userId.current) throw new Error("Sign in required.");
+        const current = latest.current.applications.find(
+          (application) => application.userId === userId.current,
+        );
+        return submitSupplierApplication(
+          getBrowserSupabase(),
+          userId.current,
+          input,
+          current,
+          expectedRevision,
+        );
+      }),
+    reviewApplication: (id, revision, decision, note) =>
+      mutateApplication(() =>
+        decideSupplierApplication(
+          getBrowserSupabase(),
+          id,
+          revision,
+          decision,
+          note,
+        ),
+      ),
     listings,
     publishedProducts: products,
     catalogProducts: products,

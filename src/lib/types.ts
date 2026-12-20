@@ -8,6 +8,7 @@ export type Brand = {
   origin: string;
   description: string;
   accent: string;
+  website?: string;
 };
 
 export type Variant = {

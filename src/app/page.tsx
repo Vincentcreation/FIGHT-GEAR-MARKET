@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
-import { brands } from "@/data/catalog";
+import { BrandsSection } from "@/components/BrandsSection";
 
 export default function HomePage() {
   return (
@@ -34,29 +33,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="section__head">
-          <div>
-            <p className="eyebrow">Pilot brands</p>
-            <h2>Three fictional Thai labels</h2>
-          </div>
-          <Link href="/catalog">View all products</Link>
-        </div>
-        <div className="brand-grid">
-          {brands.map((brand) => (
-            <Link
-              key={brand.id}
-              href={`/brands/${brand.slug}`}
-              className="brand-tile"
-              style={{ "--brand-accent": brand.accent } as CSSProperties}
-            >
-              <div className="brand-tile__accent" />
-              <h3>{brand.name}</h3>
-              <p>{brand.tagline}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <BrandsSection featured />
 
       <section className="section">
         <div className="section__head">

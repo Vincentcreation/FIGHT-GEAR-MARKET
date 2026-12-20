@@ -8,7 +8,9 @@ import {
   type PortalListing,
 } from "@/lib/portal";
 import type { DraftInput, DraftPatch } from "@/context/portal-context";
-import type { Product } from "@/lib/types";
+import type { Brand, Product } from "@/lib/types";
+import { toApplication, type ApplicationRow } from "./applications";
+import type { SupplierApplication } from "@/lib/supplier-applications";
 import {
   PHOTO_BUCKET,
   MAX_PHOTOS,
@@ -45,6 +47,8 @@ export type PortalSnapshot = {
   account: PortalAccount | null;
   listings: PortalListing[];
   products: Product[];
+  brands: Brand[];
+  applications: SupplierApplication[];
 };
 
 function toListing(row: ListingRow, note?: string): PortalListing {
@@ -109,8 +113,24 @@ export async function readPortal(
   const listings = (rows as ListingRow[]).map((row) =>
     toListing(row, notes.get(row.id)),
   );
+  const brands = await client
+    .from("marketplace_brands")
+    .select("id, name, slug, tagline, origin, description, website, accent")
+    .order("name");
+  if (brands.error) throw brands.error;
+  let applications: SupplierApplication[] = [];
+  if (userId) {
+    const result = await client
+      .from("marketplace_supplier_applications")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (result.error) throw result.error;
+    applications = (result.data as ApplicationRow[]).map(toApplication);
+  }
   return {
     account,
+    brands: brands.data as Brand[],
+    applications,
     listings: listings.filter(
       (listing) =>
         account?.role === "admin" || listing.brandId === account?.brandId,

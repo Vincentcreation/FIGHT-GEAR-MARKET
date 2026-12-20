@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { brands, getBrandById, getProductById } from "@/data/catalog";
+import { getProductById } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 import { calcCommission, roundMoney } from "@/lib/money";
 import {
@@ -77,7 +77,12 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
-  const { catalogProducts, mode, hydrated: catalogHydrated } = usePortal();
+  const {
+    catalogProducts,
+    mode,
+    hydrated: catalogHydrated,
+    brands: marketplaceBrands,
+  } = usePortal();
   const cartKey = "fgm-" + mode + "-cart";
   const rateKey = "fgm-" + mode + "-commission-rate";
   const ordersKey = "fgm-" + mode + "-orders";
@@ -229,7 +234,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     for (const item of cart) {
       const product = resolveProduct(item.productId);
       const variant = resolveVariant(item.productId, item.variantId);
-      const brand = product ? getBrandById(product.brandId) : undefined;
+      const brand = marketplaceBrands.find(
+        (entry) => entry.id === product?.brandId,
+      );
       if (!product || !variant || !brand) continue;
 
       const lineTotalUsd = roundMoney(variant.priceUsd * item.quantity);
@@ -254,7 +261,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     return Array.from(groups.values()).sort((a, b) =>
       a.brandName.localeCompare(b.brandName),
     );
-  }, [cart, resolveProduct, resolveVariant]);
+  }, [cart, resolveProduct, resolveVariant, marketplaceBrands]);
 
   const cartSubtotalUsd = useMemo(
     () =>
@@ -280,7 +287,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       destination: string;
     }) => {
       const group = brandGroups.find((entry) => entry.brandId === brandId);
-      const brand = brands.find((entry) => entry.id === brandId);
+      const brand = marketplaceBrands.find((entry) => entry.id === brandId);
       if (!group || !brand || group.items.length === 0) return null;
       if (
         group.items.some(
@@ -332,7 +339,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       clearBrandFromCart(brandId);
       return order;
     },
-    [brandGroups, clearBrandFromCart, commissionRate],
+    [brandGroups, clearBrandFromCart, commissionRate, marketplaceBrands],
   );
 
   const getOrder = useCallback(

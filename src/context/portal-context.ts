@@ -2,7 +2,12 @@
 
 import { createContext } from "react";
 import type { PortalAccount, PortalListing } from "@/lib/portal";
-import type { Product, Variant } from "@/lib/types";
+import type { Brand, Product, Variant } from "@/lib/types";
+import type {
+  PortalIdentity,
+  SupplierApplication,
+  SupplierApplicationInput,
+} from "@/lib/supplier-applications";
 
 export type DraftInput = Pick<
   PortalListing,
@@ -18,6 +23,25 @@ export type PortalContextValue = {
   signedIn: boolean;
   error: string | null;
   account: PortalAccount | null;
+  identity: PortalIdentity | null;
+  brands: Brand[];
+  applications: SupplierApplication[];
+  demoAccounts: PortalAccount[];
+  startDemoApplication: () => void;
+  signUpWithPassword: (
+    email: string,
+    password: string,
+  ) => Promise<"signed_in" | "confirmation_required" | "error">;
+  submitApplication: (
+    input: SupplierApplicationInput,
+    expectedRevision?: number,
+  ) => Promise<SupplierApplication | null>;
+  reviewApplication: (
+    id: string,
+    revision: number,
+    decision: "approved" | "rejected",
+    note: string,
+  ) => Promise<SupplierApplication | null>;
   listings: PortalListing[];
   publishedProducts: Product[];
   catalogProducts: Product[];

@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { getBrandById } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
-import { PORTAL_ACCOUNTS } from "@/lib/portal";
 
 export default function PortalSignInPage() {
   const router = useRouter();
@@ -19,6 +17,8 @@ export default function PortalSignInPage() {
     mode,
     error,
     refresh,
+    brands,
+    demoAccounts,
   } = usePortal();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,7 +39,7 @@ export default function PortalSignInPage() {
 
   function choose(accountId: string) {
     signIn(accountId);
-    const selected = PORTAL_ACCOUNTS.find((entry) => entry.id === accountId);
+    const selected = demoAccounts.find((entry) => entry.id === accountId);
     if (selected?.role === "admin") router.push("/admin");
     else router.push("/supplier");
   }
@@ -72,6 +72,9 @@ export default function PortalSignInPage() {
             ? "Your account is signed in. Check access again to retry loading your workspace."
             : "Your account is signed in. The marketplace team will assign your supplier or admin access."}
           <div className="action-row">
+            <Link href="/sell" className="btn btn-primary">
+              Apply to sell
+            </Link>
             <button
               type="button"
               className="btn btn-secondary"
@@ -135,8 +138,10 @@ export default function PortalSignInPage() {
 
       {mode === "demo" ? (
         <div className="account-grid">
-          {PORTAL_ACCOUNTS.map((entry) => {
-            const brand = entry.brandId ? getBrandById(entry.brandId) : null;
+          {demoAccounts.map((entry) => {
+            const brand = entry.brandId
+              ? brands.find((brand) => brand.id === entry.brandId)
+              : null;
             return (
               <button
                 key={entry.id}
@@ -158,6 +163,9 @@ export default function PortalSignInPage() {
       ) : null}
 
       <div className="action-row" style={{ marginTop: "1.5rem" }}>
+        <Link href="/sell" className="btn btn-secondary">
+          Become a supplier
+        </Link>
         <Link href="/catalog" className="btn btn-secondary">
           View public catalog
         </Link>

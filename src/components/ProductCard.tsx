@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { ProductPhoto } from "./ProductPhoto";
-import { getBrandById } from "@/data/catalog";
+import { usePortal } from "@/context/PortalContext";
 import { CATEGORY_LABELS, type Product } from "@/lib/types";
 import { formatUsd } from "@/lib/money";
 
 export function ProductCard({ product }: { product: Product }) {
-  const brand = getBrandById(product.brandId);
+  const { brands } = usePortal();
+  const brand = brands.find((entry) => entry.id === product.brandId);
   const fromPrice = Math.min(
     ...product.variants.map((variant) => variant.priceUsd),
   );

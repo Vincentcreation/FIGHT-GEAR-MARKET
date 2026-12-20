@@ -34,6 +34,39 @@ const accounts = [
     email: "pending@example.test",
   },
 ];
+const brands = [
+  {
+    id: "brand-nak-muay-forge",
+    slug: "nak-muay-forge",
+    name: "Nak Muay Forge",
+    tagline: "Pilot brand",
+    origin: "Bangkok, Thailand",
+    description: "Fictional pilot brand.",
+    website: "",
+    accent: "#B42318",
+  },
+  {
+    id: "brand-siam-strike",
+    slug: "siam-strike",
+    name: "Siam Strike Co.",
+    tagline: "Pilot brand",
+    origin: "Chiang Mai, Thailand",
+    description: "Fictional pilot brand.",
+    website: "",
+    accent: "#0F6E56",
+  },
+  {
+    id: "brand-rama-ringwear",
+    slug: "rama-ringwear",
+    name: "Rama Ringwear",
+    tagline: "Pilot brand",
+    origin: "Phuket, Thailand",
+    description: "Fictional pilot brand.",
+    website: "",
+    accent: "#1849A9",
+  },
+];
+const applications = [];
 const listings = [];
 const notes = new Map();
 const photos = new Map();
@@ -69,10 +102,30 @@ async function api(route) {
       body: JSON.stringify(data),
     });
   if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+  if (url.pathname === "/auth/v1/signup") {
+    const body = request.postDataJSON();
+    assert.equal(url.searchParams.get("redirect_to"), base + "/sell");
+    assert.equal(body.password, "test-only-password");
+    assert(!body.data?.role, "Sign-up must not assign a marketplace role");
+    const created = {
+      user_id: "00000000-0000-4000-8000-000000000005",
+      role: null,
+      name: "New applicant",
+      brand_id: null,
+      email: body.email,
+      confirmed: false,
+    };
+    accounts.push(created);
+    return reply(user(created));
+  }
   if (url.pathname === "/auth/v1/token") {
     const body = request.postDataJSON();
     const selected = accounts.find((item) => item.email === body.email);
-    if (!selected || body.password !== "test-only-password")
+    if (
+      !selected ||
+      selected.confirmed === false ||
+      body.password !== "test-only-password"
+    )
       return reply({ msg: "Invalid credentials" }, 400);
     return reply({
       access_token: "fgm-test-" + selected.user_id,
@@ -168,6 +221,103 @@ async function api(route) {
     request.headers().accept?.includes("vnd.pgrst.object")
       ? reply(row)
       : reply(row ? [row] : []);
+  if (url.pathname === "/rest/v1/marketplace_brands") return reply(brands);
+  if (url.pathname === "/rest/v1/marketplace_supplier_applications") {
+    if (method === "GET")
+      return reply(
+        applications.filter(
+          (item) =>
+            account?.role === "admin" || item.user_id === account?.user_id,
+        ),
+      );
+    const input = request.postDataJSON();
+    if (method === "POST") {
+      assert(account && !account.role);
+      assert.equal(input.user_id, account.user_id);
+      assert(!applications.some((item) => item.user_id === account.user_id));
+      const now = new Date().toISOString();
+      const row = {
+        ...input,
+        status: "pending",
+        revision: 1,
+        created_at: now,
+        updated_at: now,
+        reviewed_at: null,
+        review_note: "",
+        brand_id: null,
+      };
+      applications.push(row);
+      return single(row);
+    }
+    const id = url.searchParams.get("id")?.replace("eq.", "");
+    const revision = Number(
+      url.searchParams.get("revision")?.replace("eq.", ""),
+    );
+    const row = applications.find(
+      (item) =>
+        item.id === id &&
+        item.user_id === account?.user_id &&
+        item.status === "rejected" &&
+        item.revision === revision,
+    );
+    if (!row) return reply([]);
+    Object.assign(row, input, {
+      revision: row.revision + 1,
+      review_note: "",
+      reviewed_at: null,
+    });
+    return single(row);
+  }
+  if (url.pathname === "/rest/v1/rpc/review_supplier_application") {
+    assert.equal(account?.role, "admin");
+    const input = request.postDataJSON();
+    const row = applications.find(
+      (item) =>
+        item.id === input.p_application_id &&
+        item.revision === input.p_expected_revision &&
+        item.status === "pending",
+    );
+    assert(row);
+    if (input.p_decision === "approved") {
+      assert(
+        !brands.some(
+          (brand) => brand.name.toLowerCase() === row.brand_name.toLowerCase(),
+        ),
+      );
+      row.brand_id = "brand-" + row.id;
+      brands.push({
+        id: row.brand_id,
+        slug:
+          row.brand_name
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 72) +
+          "-" +
+          row.id,
+        name: row.brand_name,
+        tagline: row.tagline,
+        origin: row.origin,
+        description: row.description,
+        website: row.website,
+        accent: row.accent,
+      });
+      const owner = accounts.find((item) => item.user_id === row.user_id);
+      Object.assign(owner, {
+        role: "supplier",
+        brand_id: row.brand_id,
+        name: row.contact_name,
+      });
+    }
+    Object.assign(row, {
+      status: input.p_decision,
+      revision: row.revision + 1,
+      review_note: input.p_review_note,
+      reviewed_at: new Date().toISOString(),
+    });
+    return single(row);
+  }
   if (url.pathname === "/rest/v1/marketplace_listings") {
     if (method === "GET")
       return reply(
@@ -529,13 +679,199 @@ try {
   await supplier
     .getByRole("heading", { name: "Sign in required", exact: true })
     .waitFor();
+  // A newly registered applicant earns access only after a separate admin review.
+  const applicant = await pageFor(null, 375);
+  await applicant.goto(base + "/sell", { waitUntil: "networkidle" });
+  await applicant
+    .getByLabel("Email", { exact: true })
+    .fill("new-supplier@example.test");
+  await applicant
+    .getByLabel("Password", { exact: true })
+    .fill("test-only-password");
+  await applicant
+    .getByLabel("Confirm password", { exact: true })
+    .fill("test-only-password");
+  await applicant
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await applicant
+    .getByRole("status")
+    .filter({ hasText: "Check your email" })
+    .waitFor();
+  assert.equal(
+    await applicant.getByTestId("supplier-application-form").count(),
+    0,
+    "Email-confirmation response must not grant supplier access",
+  );
+  const newUser = accounts.find(
+    (item) => item.email === "new-supplier@example.test",
+  );
+  newUser.confirmed = true; // Test fixture simulates a confirmed mailbox; no real email service is called.
+  await applicant.goto(base + "/portal", { waitUntil: "networkidle" });
+  await applicant.getByLabel("Email", { exact: true }).fill(newUser.email);
+  await applicant
+    .getByLabel("Password", { exact: true })
+    .fill("test-only-password");
+  await applicant.getByRole("button", { name: "Sign in", exact: true }).click();
+  await applicant
+    .getByRole("link", { name: "Apply to sell", exact: true })
+    .click();
+  await applicant
+    .getByLabel("Brand name", { exact: true })
+    .fill("Connected Grappling Co.");
+  await applicant
+    .getByLabel("Tagline", { exact: true })
+    .fill("Equipment for every discipline");
+  await applicant
+    .getByLabel("Based in", { exact: true })
+    .fill("Bangkok, Thailand");
+  await applicant
+    .getByLabel("Brand description", { exact: true })
+    .fill("Grappling apparel and combat sports equipment.");
+  await applicant
+    .getByLabel("Website (optional)", { exact: true })
+    .fill("https://example.test/");
+  await applicant
+    .getByLabel("Contact name", { exact: true })
+    .fill("Private Brand Contact");
+  await applicant
+    .getByLabel("Business email", { exact: true })
+    .fill("private-contact@example.test");
+  await applicant
+    .getByLabel("I am authorized to represent this brand.")
+    .check();
+  assert(
+    await applicant.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "Mobile application form fits the viewport",
+  );
+  await applicant
+    .getByRole("button", { name: "Submit application", exact: true })
+    .click();
+  await applicant.getByTestId("application-pending").waitFor();
+  await applicant.reload({ waitUntil: "networkidle" });
+  await applicant.getByTestId("application-pending").waitFor();
+  await applicant.goto(base + "/supplier", { waitUntil: "networkidle" });
+  await applicant
+    .getByRole("heading", { name: "Marketplace access pending", exact: true })
+    .waitFor();
+  await shopper.goto(base + "/brands", { waitUntil: "networkidle" });
+  assert.equal(
+    await shopper.getByRole("link", { name: /Connected Grappling Co/ }).count(),
+    0,
+    "Pending application must not publish a brand",
+  );
+  await admin.reload({ waitUntil: "networkidle" });
+  let applicationReview = admin
+    .getByTestId("application-review")
+    .filter({ hasText: "Connected Grappling Co." });
+  await applicationReview
+    .getByLabel("Review note", { exact: true })
+    .fill("Please describe your product range.");
+  await applicationReview
+    .getByRole("button", { name: "Request changes", exact: true })
+    .click();
+  await applicationReview.waitFor({ state: "detached" });
+  await applicant.goto(base + "/sell", { waitUntil: "networkidle" });
+  await applicant
+    .getByTestId("application-feedback")
+    .filter({ hasText: "Please describe" })
+    .waitFor();
+  await applicant
+    .getByLabel("Brand description", { exact: true })
+    .fill("Gloves, training shorts and grappling apparel.");
+  await applicant
+    .getByRole("button", { name: "Resubmit application", exact: true })
+    .click();
+  await applicant.getByTestId("application-pending").waitFor();
+  await admin.reload({ waitUntil: "networkidle" });
+  applicationReview = admin
+    .getByTestId("application-review")
+    .filter({ hasText: "Connected Grappling Co." });
+  await applicationReview
+    .getByRole("button", { name: "Approve supplier", exact: true })
+    .click();
+  await applicationReview.waitFor({ state: "detached" });
+  await applicant.reload({ waitUntil: "networkidle" });
+  await applicant
+    .getByRole("heading", { name: "Your workspace is ready", exact: true })
+    .waitFor();
+  const createdBrand = brands.find(
+    (brand) => brand.name === "Connected Grappling Co.",
+  );
+  await shopper.goto(base + "/brands/" + createdBrand.slug, {
+    waitUntil: "networkidle",
+  });
+  await shopper
+    .getByRole("heading", { name: createdBrand.name, exact: true })
+    .waitFor();
+  assert(
+    !(await shopper.locator("body").innerText()).includes(
+      "private-contact@example.test",
+    ),
+    "Public profile hides application contacts",
+  );
+  assert.equal(
+    await shopper
+      .getByRole("link", { name: "Visit brand website", exact: true })
+      .getAttribute("href"),
+    "https://example.test/",
+  );
+  await applicant.goto(base + "/supplier", { waitUntil: "networkidle" });
+  await applicant
+    .getByRole("link", { name: "New product draft", exact: true })
+    .click();
+  await applicant
+    .getByLabel("Product name", { exact: true })
+    .fill("New brand training gloves");
+  await applicant
+    .getByRole("button", { name: "Save draft", exact: true })
+    .click();
+  await applicant
+    .getByTestId("listing-status")
+    .filter({ hasText: "Draft" })
+    .waitFor();
+  await applicant
+    .getByRole("button", { name: "Submit for review", exact: true })
+    .click();
+  await applicant
+    .getByTestId("listing-status")
+    .filter({ hasText: "Pending review" })
+    .waitFor();
+  await admin.reload({ waitUntil: "networkidle" });
+  await admin.getByRole("button", { name: "Approve", exact: true }).click();
+  await admin
+    .locator(".listing-table li")
+    .filter({ hasText: "New brand training gloves" })
+    .filter({ hasText: "Published" })
+    .waitFor();
+  await shopper.goto(base + "/catalog?brand=" + createdBrand.slug, {
+    waitUntil: "networkidle",
+  });
+  await shopper
+    .getByRole("link", { name: "New brand training gloves", exact: true })
+    .click();
+  await shopper.getByRole("button", { name: /Add to cart/ }).click();
+  await shopper.goto(base + "/cart", { waitUntil: "networkidle" });
+  const newBrandCart = shopper
+    .locator(".brand-cart")
+    .filter({ hasText: createdBrand.name });
+  await newBrandCart
+    .getByRole("button", { name: "Place simulated order", exact: true })
+    .click();
+  await shopper.waitForURL("**/order/**");
+  assert(
+    (await shopper.locator("body").innerText()).includes(createdBrand.name),
+    "New brand completes the simulated purchase flow",
+  );
   assert.deepEqual(
     pageErrors,
     [],
     "Connected pages must not raise runtime errors",
   );
   console.log(
-    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, rejection/resubmission, shared photos, editable variants, stock limits, sign-out",
+    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, rejection/resubmission, shared photos, stock limits, supplier onboarding, new brand checkout, sign-out",
   );
 } catch (error) {
   console.error("CONNECTED PORTAL FAILED", error.message);

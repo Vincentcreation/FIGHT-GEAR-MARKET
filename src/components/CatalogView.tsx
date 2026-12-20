@@ -2,7 +2,6 @@
 
 import { CatalogFilters } from "@/components/CatalogFilters";
 import { ProductCard } from "@/components/ProductCard";
-import { getBrandById } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 
 export function CatalogView({
@@ -12,10 +11,11 @@ export function CatalogView({
   brand?: string;
   category?: string;
 }) {
-  const { catalogProducts, hydrated, mode, error, refresh } = usePortal();
+  const { catalogProducts, hydrated, mode, error, refresh, brands } =
+    usePortal();
 
   const filtered = catalogProducts.filter((product) => {
-    const productBrand = getBrandById(product.brandId);
+    const productBrand = brands.find((entry) => entry.id === product.brandId);
     const brandOk =
       !brand || productBrand?.slug === brand || product.brandId === brand;
     const categoryOk = !category || product.category === category;

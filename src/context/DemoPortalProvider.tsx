@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { products as seedProducts } from "@/data/catalog";
+import { brands as seedBrands, products as seedProducts } from "@/data/catalog";
 import {
   deleteDemoPhoto,
   MAX_PHOTOS,
@@ -40,6 +40,28 @@ import {
   type PortalContextValue,
 } from "./portal-context";
 
+import {
+  applicationToBrand,
+  DEMO_APPLICANT,
+  normalizeApplication,
+  type PortalIdentity,
+  type SupplierApplication,
+  type SupplierApplicationInput,
+} from "@/lib/supplier-applications";
+
+function approvedAccounts(
+  applications: SupplierApplication[],
+): PortalAccount[] {
+  return applications
+    .filter((application) => application.status === "approved")
+    .map((application) => ({
+      id: application.userId,
+      role: "supplier",
+      name: application.contactName,
+      brandId: application.brandId,
+    }));
+}
+const APPLICATIONS_KEY = "fgm-supplier-applications";
 const SESSION_KEY = "fgm-portal-session";
 const LISTINGS_KEY = "fgm-portal-listings";
 
@@ -70,6 +92,9 @@ function uniqueSlug(base: string, existing: PortalListing[]): string {
 }
 
 export function DemoPortalProvider({ children }: { children: ReactNode }) {
+  const [identity, setIdentity] = useState<PortalIdentity | null>(null);
+  const [applications, setApplications] = useState<SupplierApplication[]>([]);
+  const latestApplications = useRef<SupplierApplication[]>([]);
   const [account, setAccount] = useState<PortalAccount | null>(null);
   const [listings, setListings] = useState<PortalListing[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -88,8 +113,23 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedAccountId = readJson<string | null>(SESSION_KEY, null);
     const savedListings = readJson<PortalListing[]>(LISTINGS_KEY, []);
-    setAccount(
-      PORTAL_ACCOUNTS.find((entry) => entry.id === savedAccountId) ?? null,
+    const savedApplications = readJson<SupplierApplication[]>(
+      APPLICATIONS_KEY,
+      [],
+    );
+    latestApplications.current = savedApplications;
+    setApplications(savedApplications);
+    const savedAccount =
+      [...PORTAL_ACCOUNTS, ...approvedAccounts(savedApplications)].find(
+        (entry) => entry.id === savedAccountId,
+      ) ?? null;
+    setAccount(savedAccount);
+    setIdentity(
+      savedAccountId === DEMO_APPLICANT.id
+        ? DEMO_APPLICANT
+        : savedAccount
+          ? { id: savedAccount.id, email: savedAccount.id + "@example.test" }
+          : null,
     );
     latestListings.current = savedListings;
     setListings(savedListings);
@@ -98,25 +138,44 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (account)
-      window.localStorage.setItem(SESSION_KEY, JSON.stringify(account.id));
+    if (identity)
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify(identity.id));
     else window.localStorage.removeItem(SESSION_KEY);
-  }, [account, hydrated]);
+  }, [identity, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
     window.localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
   }, [listings, hydrated]);
 
+  useEffect(() => {
+    if (hydrated)
+      window.localStorage.setItem(
+        APPLICATIONS_KEY,
+        JSON.stringify(applications),
+      );
+  }, [applications, hydrated]);
+
   const signIn = useCallback((accountId: string) => {
     const next =
-      PORTAL_ACCOUNTS.find((entry) => entry.id === accountId) ?? null;
+      [
+        ...PORTAL_ACCOUNTS,
+        ...approvedAccounts(latestApplications.current),
+      ].find((entry) => entry.id === accountId) ?? null;
     setAccount(next);
+    setIdentity(
+      next
+        ? next.id === DEMO_APPLICANT.id
+          ? DEMO_APPLICANT
+          : { id: next.id, email: next.id + "@example.test" }
+        : null,
+    );
     setError(null);
   }, []);
 
   const signOut = useCallback(() => {
     setAccount(null);
+    setIdentity(null);
     setError(null);
   }, []);
 
@@ -348,15 +407,158 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     [listings],
   );
 
+  const brands = [
+    ...seedBrands,
+    ...applications
+      .filter((application) => application.status === "approved")
+      .map(applicationToBrand),
+  ];
+  const storeApplication = (application: SupplierApplication) => {
+    const next = [
+      application,
+      ...latestApplications.current.filter(
+        (item) => item.id !== application.id,
+      ),
+    ];
+    latestApplications.current = next;
+    setApplications(next);
+  };
+  async function submitApplication(
+    input: SupplierApplicationInput,
+    expectedRevision?: number,
+  ) {
+    if (!identity || account) return null;
+    setError(null);
+    try {
+      const value = normalizeApplication(input);
+      const current = latestApplications.current.find(
+        (item) => item.userId === identity.id,
+      );
+      if (
+        current &&
+        (current.status !== "rejected" || current.revision !== expectedRevision)
+      )
+        throw new ProductInputError(
+          "Your application is locked or has changed. Refresh to check its status.",
+        );
+      const now = new Date().toISOString();
+      const next: SupplierApplication = {
+        ...value,
+        id: current?.id ?? crypto.randomUUID(),
+        userId: identity.id,
+        status: "pending",
+        revision: (current?.revision ?? 0) + 1,
+        createdAt: current?.createdAt ?? now,
+        updatedAt: now,
+        reviewNote: "",
+      };
+      storeApplication(next);
+      return next;
+    } catch (error) {
+      setError(
+        error instanceof ProductInputError
+          ? error.message
+          : "Could not submit this application.",
+      );
+      return null;
+    }
+  }
+  async function reviewApplication(
+    id: string,
+    revision: number,
+    decision: "approved" | "rejected",
+    note: string,
+  ) {
+    if (account?.role !== "admin") return null;
+    setError(null);
+    try {
+      const current = latestApplications.current.find(
+        (application) => application.id === id,
+      );
+      if (
+        !current ||
+        current.status !== "pending" ||
+        current.revision !== revision
+      )
+        throw new ProductInputError(
+          "This application has changed. Refresh before reviewing.",
+        );
+      if (note.length > 2000 || (decision === "rejected" && !note.trim()))
+        throw new ProductInputError(
+          "Add a review note when rejecting an application (2000 characters maximum).",
+        );
+      if (
+        decision === "approved" &&
+        brands.some(
+          (brand) =>
+            brand.name.toLowerCase() === current.brandName.toLowerCase(),
+        )
+      )
+        throw new ProductInputError(
+          "This brand name is already on the marketplace. Ask the applicant to revise it.",
+        );
+      const now = new Date().toISOString();
+      const next: SupplierApplication = {
+        ...current,
+        status: decision,
+        revision: current.revision + 1,
+        reviewNote: note.trim(),
+        reviewedAt: now,
+        updatedAt: now,
+        brandId: decision === "approved" ? `brand-${current.id}` : undefined,
+      };
+      storeApplication(next);
+      return next;
+    } catch (error) {
+      setError(
+        error instanceof ProductInputError
+          ? error.message
+          : "Could not review this application.",
+      );
+      return null;
+    }
+  }
+
   const value: PortalContextValue = {
     mode: "demo",
-    signedIn: account !== null,
+    signedIn: identity !== null,
+    identity,
+    brands,
+    applications: applications.filter(
+      (application) =>
+        account?.role === "admin" || application.userId === identity?.id,
+    ),
+    demoAccounts: [...PORTAL_ACCOUNTS, ...approvedAccounts(applications)],
+    startDemoApplication: () => {
+      setIdentity(DEMO_APPLICANT);
+      setAccount(
+        approvedAccounts(latestApplications.current).find(
+          (entry) => entry.id === DEMO_APPLICANT.id,
+        ) ?? null,
+      );
+      setError(null);
+    },
+    signUpWithPassword: async () => "error",
+    submitApplication,
+    reviewApplication,
     error,
     signInWithPassword: async () => false,
     refresh: () => {
       const saved = readJson<PortalListing[]>(LISTINGS_KEY, []);
       latestListings.current = saved;
       setListings(saved);
+      const savedApplications = readJson<SupplierApplication[]>(
+        APPLICATIONS_KEY,
+        [],
+      );
+      latestApplications.current = savedApplications;
+      setApplications(savedApplications);
+      if (identity?.id === DEMO_APPLICANT.id)
+        setAccount(
+          approvedAccounts(savedApplications).find(
+            (entry) => entry.id === identity.id,
+          ) ?? null,
+        );
       setError(null);
     },
 

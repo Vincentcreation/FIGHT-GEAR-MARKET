@@ -12,6 +12,7 @@ export function SiteFooter() {
         </div>
         <div className="site-footer__links">
           <Link href="/catalog">Browse catalog</Link>
+          <Link href="/sell">Become a supplier</Link>
           <Link href="/commission">Commission calculator</Link>
         </div>
       </div>

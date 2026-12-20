@@ -1,23 +1,31 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { brands, products } from "@/data/catalog";
+import { usePortal } from "@/context/PortalContext";
 import { useMarketplace } from "@/context/MarketplaceContext";
 import { CommissionControls } from "@/components/CommissionControls";
 import { calcCommission, formatUsd, rateLabel } from "@/lib/money";
 import { COMMISSION_RATES } from "@/lib/types";
 
 export function CommissionPageClient() {
+  const { brands, catalogProducts } = usePortal();
   const { commissionRate, cartSubtotalUsd, brandGroups } = useMarketplace();
   const [sampleBrandId, setSampleBrandId] = useState(brands[0]?.id ?? "");
 
+  const effectiveBrandId = brands.some((brand) => brand.id === sampleBrandId)
+    ? sampleBrandId
+    : (brands[0]?.id ?? "");
   const sampleSubtotal = useMemo(() => {
-    const brandProducts = products.filter((product) => product.brandId === sampleBrandId);
+    const brandProducts = catalogProducts.filter(
+      (product) => product.brandId === effectiveBrandId,
+    );
     return brandProducts.reduce((sum, product) => {
-      const cheapest = Math.min(...product.variants.map((variant) => variant.priceUsd));
+      const cheapest = Math.min(
+        ...product.variants.map((variant) => variant.priceUsd),
+      );
       return sum + cheapest;
     }, 0);
-  }, [sampleBrandId]);
+  }, [effectiveBrandId, catalogProducts]);
 
   const comparisons = COMMISSION_RATES.map((rate) => {
     const result = calcCommission(sampleSubtotal, rate);
@@ -36,7 +44,9 @@ export function CommissionPageClient() {
       </header>
 
       <CommissionControls
-        itemsSubtotalUsd={cartSubtotalUsd > 0 ? cartSubtotalUsd : sampleSubtotal}
+        itemsSubtotalUsd={
+          cartSubtotalUsd > 0 ? cartSubtotalUsd : sampleSubtotal
+        }
       />
 
       <section className="sample-panel">
@@ -44,13 +54,13 @@ export function CommissionPageClient() {
           <h2>Sample basket by brand</h2>
           <p>
             Uses the lowest-priced variant of every product from the selected
-            fictional brand.
+            marketplace brand.
           </p>
         </div>
         <label className="select-field">
           Brand
           <select
-            value={sampleBrandId}
+            value={effectiveBrandId}
             onChange={(event) => setSampleBrandId(event.target.value)}
           >
             {brands.map((brand) => (
@@ -60,13 +70,17 @@ export function CommissionPageClient() {
             ))}
           </select>
         </label>
-        <p className="muted">Sample items subtotal: {formatUsd(sampleSubtotal)}</p>
+        <p className="muted">
+          Sample items subtotal: {formatUsd(sampleSubtotal)}
+        </p>
         <div className="compare-grid">
           {comparisons.map((row) => (
             <article
               key={row.rate}
               className={
-                row.rate === commissionRate ? "compare-card is-active" : "compare-card"
+                row.rate === commissionRate
+                  ? "compare-card is-active"
+                  : "compare-card"
               }
             >
               <h3>{rateLabel(row.rate)}</h3>
@@ -88,8 +102,10 @@ export function CommissionPageClient() {
               );
               return (
                 <li key={group.brandId}>
-                  <strong>{group.brandName}</strong> — items {formatUsd(group.subtotalUsd)},
-                  commission {formatUsd(commissionUsd)}, seller {formatUsd(sellerPayoutUsd)}
+                  <strong>{group.brandName}</strong> — items{" "}
+                  {formatUsd(group.subtotalUsd)}, commission{" "}
+                  {formatUsd(commissionUsd)}, seller{" "}
+                  {formatUsd(sellerPayoutUsd)}
                 </li>
               );
             })}

@@ -12,7 +12,8 @@
     "verify:logo-fallback": "node scripts/verify-logo-fallback.mjs",
     "verify:supplier-flow": "node scripts/verify-supplier-flow.mjs",
     "verify:supplier-database": "node scripts/verify-supplier-database.mjs",
-    "verify:connected-portal": "node scripts/verify-connected-portal.mjs"
+    "verify:connected-portal": "node scripts/verify-connected-portal.mjs",
+    "verify:supplier-onboarding": "node scripts/verify-supplier-onboarding.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",

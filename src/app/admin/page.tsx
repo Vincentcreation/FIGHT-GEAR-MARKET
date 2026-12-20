@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { PortalGate } from "@/components/PortalGate";
-import { getBrandById } from "@/data/catalog";
+import { SupplierApplicationQueue } from "@/components/SupplierApplicationQueue";
 import { usePortal } from "@/context/PortalContext";
 import { LISTING_STATUS_LABELS } from "@/lib/portal";
 import { formatUsd } from "@/lib/money";
 import { ProductPhoto } from "@/components/ProductPhoto";
 
 function AdminReviewBoard() {
-  const { pendingReviews, listings, reviewListing, signOut } = usePortal();
+  const { pendingReviews, listings, reviewListing, signOut, brands } =
+    usePortal();
 
   return (
     <div className="portal-page">
@@ -35,6 +36,7 @@ function AdminReviewBoard() {
         </Link>
       </div>
 
+      <SupplierApplicationQueue />
       <section className="section">
         <div className="section__head">
           <h2>Pending review</h2>
@@ -44,7 +46,9 @@ function AdminReviewBoard() {
         ) : (
           <ul className="listing-table">
             {pendingReviews.map((listing) => {
-              const brand = getBrandById(listing.brandId);
+              const brand = brands.find(
+                (entry) => entry.id === listing.brandId,
+              );
               const fromPrice = Math.min(
                 ...listing.variants.map((variant) => variant.priceUsd),
               );
@@ -124,7 +128,9 @@ function AdminReviewBoard() {
         ) : (
           <ul className="listing-table">
             {listings.map((listing) => {
-              const brand = getBrandById(listing.brandId);
+              const brand = brands.find(
+                (entry) => entry.id === listing.brandId,
+              );
               return (
                 <li key={listing.id}>
                   <div>

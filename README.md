@@ -93,7 +93,8 @@ This repository is independent of ELEVATEFITNESS. Étape 1 storefront is local/d
 ## Connected supplier portal
 
 The default mode still uses the browser demo accounts. To prepare a dedicated
-Supabase project later, apply the migrations in `supabase/migrations` in filename order, then copy
+Supabase project later, apply the migrations in `supabase/migrations` in filename
+order, then copy
 `.env.example` to `.env.local` and set:
 
 ```dotenv
@@ -107,15 +108,20 @@ the database, signs in with email/password, and keeps drafts and review comments
 private to their brand. A signed-in user without a marketplace account sees
 “Marketplace access pending”. Access is assigned by the marketplace team.
 
-Create the initial users through Supabase Auth. Assign each verified Auth user ID
-with a trusted database administrator. For example, replace the example UUID
-before executing this statement in the dedicated FGM database:
+Create the first administrator through Supabase Auth, then assign that verified
+Auth user ID using trusted database administration. Replace the example UUID:
 
 ```sql
 insert into public.marketplace_accounts (user_id, role, name, brand_id)
-values ('00000000-0000-4000-8000-000000000001', 'supplier',
-        'Supplier name', 'brand-nak-muay-forge');
+values ('00000000-0000-4000-8000-000000000001', 'admin',
+        'Marketplace administrator', null);
 ```
+
+Suppliers can then register at `/sell`, confirm their email and submit their brand.
+An administrator reviews the request in `/admin`. Approval creates the brand and
+supplier account in one transaction. Direct browser writes to brands and account
+roles remain disabled. Existing pilot supplier accounts can still be assigned by
+trusted database administration when needed.
 
 An admin account uses `role = 'admin'` and `brand_id = null`. The browser only
 needs the publishable key. Account and role assignments are protected from
@@ -126,9 +132,50 @@ together.
 
 Orders, checkout, and shipping remain simulated in both modes. Inventory is not
 reserved or decremented by simulated orders; checkout only checks the stock loaded
-in the browser. Supplier invitations, server-authoritative inventory reservations
-and actual payments are later steps.
+in the browser. Supplier invitations, profile-change reviews, server-authoritative
+inventory reservations and actual payments are later steps.
 The initial brand records are the same three fictional pilot brands as the demo.
+
+### Supplier applications and brand profiles
+
+`/sell` starts supplier onboarding. The default demo provides a **Start application
+demo** button and saves its one applicant in this browser. A pending application
+is private and locked. An admin can request changes with a note, after which the
+applicant can revise and resubmit. Approval adds a public brand profile and a
+supplier account together; the new supplier also appears in the demo account picker.
+Clearing site data removes this demo state.
+
+Connected mode uses Supabase email/password registration. Configure email
+confirmation, password requirements and delivery for the dedicated project before
+using real registrations. Allowlist the exact `/sell` confirmation redirect for
+each environment (for local development, `http://localhost:3000/sell`). The browser
+asks Supabase to return there after email confirmation. A response without a
+session shows a confirmation prompt and grants no workspace access. Hosted email
+delivery, confirmation redirects and signup anti-abuse settings still need testing
+when the dedicated project is activated. No real email was sent during local tests.
+
+Applications collect public brand information and separate private contact details.
+The authenticated applicant and marketplace admins can read the application;
+anonymous visitors and other suppliers cannot. Authorization comes from database
+accounts, never from user-editable Auth metadata. Admins must review the applicant's
+identity and authority to represent the brand; the form records an attestation.
+
+The review RPC checks the administrator, locks the pending revision and creates
+the brand and supplier assignment atomically. Its privileged provisioning function
+is in the private schema with an empty search path and an internal caller check.
+The public wrapper uses invoker permissions. Replayed or stale approvals fail;
+failed provisioning rolls back the brand, role assignment and application status.
+Case-insensitive brand names and slugs are unique. Approved profiles are currently
+read-only; later profile changes will need a separate review workflow.
+
+`/brands` lists approved profiles, and `/brands/[slug]` shows their products.
+The catalog filters, product brand links, commission sample and cart use these
+shared brand records, including newly approved brands. A new brand can publish
+its first product through the existing review flow and complete a simulated order.
+
+```bash
+npm run verify:supplier-onboarding  # default demo running on :3000
+```
 
 ### Product photos, variants and inventory
 
@@ -168,8 +215,8 @@ no hosted project. Its Auth identity function and Storage tables are test fixtur
 The tests execute real PostgreSQL policies and triggers, not the hosted Storage service.
 
 `npm run verify:connected-portal` exercises the connected UI in independent
-supplier, admin, and anonymous shopper browser contexts. Its Supabase HTTP
-responses are test doubles, so it does not verify hosted Auth or Storage services. To run
+supplier, admin, applicant and anonymous shopper browser contexts. Its Supabase HTTP
+responses are test doubles, so it does not verify hosted Auth, email confirmation or Storage services. To run
 it, build and start an isolated local instance with these test values:
 
 ```dotenv

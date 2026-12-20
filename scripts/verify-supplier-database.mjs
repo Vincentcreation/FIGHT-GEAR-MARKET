@@ -8,6 +8,8 @@ const users = {
   other: "00000000-0000-4000-8000-000000000002",
   admin: "00000000-0000-4000-8000-000000000003",
   unassigned: "00000000-0000-4000-8000-000000000004",
+  applicantB: "00000000-0000-4000-8000-000000000005",
+  applicantC: "00000000-0000-4000-8000-000000000006",
 };
 const variants = JSON.stringify([
   { id: "12", label: "12 oz", sku: "TEST-12", priceUsd: 80, stock: 10 },
@@ -582,6 +584,354 @@ try {
     "Bucket requires private WebP photos up to 2 MB",
   );
 
+  // Applications remain private; one reviewed decision provisions brand + access atomically.
+  const candidate = (operation) =>
+    as("authenticated", users.unassigned, operation);
+  const candidateB = (operation) =>
+    as("authenticated", users.applicantB, operation);
+  const candidateC = (operation) =>
+    as("authenticated", users.applicantC, operation);
+  const applicationId = "10000000-0000-4000-8000-000000000001";
+  const applicationB = "10000000-0000-4000-8000-000000000002";
+  const applicationC = "10000000-0000-4000-8000-000000000003";
+  const apply = (id, userId, name = "New Grappling Gear") =>
+    db.query(
+      `
+    insert into marketplace_supplier_applications
+      (id, user_id, brand_name, tagline, origin, description, website, contact_name, contact_email, authorized)
+      values ($1, $2, $3, 'Built for every round', 'Bangkok, Thailand', 'Equipment for striking and grappling.',
+        'https://example.test/', 'Supplier contact', 'private@example.test', true) returning *`,
+      [id, userId, name],
+    );
+  const decide = (id, revision, decision, note = "") =>
+    db.query(
+      "select * from public.review_supplier_application($1, $2, $3, $4)",
+      [id, revision, decision, note],
+    );
+  result = await candidate(() => apply(applicationId, users.unassigned));
+  ok(
+    result.rows[0].status === "pending" && result.rows[0].revision === 1,
+    "Applicant can submit a pending application",
+  );
+  await denied(
+    () => candidate(() => apply(applicationB, users.unassigned)),
+    "duplicate application for one account",
+  );
+  await denied(
+    () => candidateB(() => apply(applicationB, users.unassigned)),
+    "impersonating another applicant",
+  );
+  await denied(
+    () => supplier(() => apply(applicationB, users.supplier)),
+    "existing supplier applying for another brand",
+  );
+  await denied(
+    () =>
+      anon(() => db.query("select * from marketplace_supplier_applications")),
+    "public application contact data access",
+  );
+  ok(
+    (
+      await candidate(() =>
+        db.query("select * from marketplace_supplier_applications"),
+      )
+    ).rows.length === 1,
+    "Applicant can read their own application",
+  );
+  ok(
+    (
+      await candidateB(() =>
+        db.query("select * from marketplace_supplier_applications"),
+      )
+    ).rows.length === 0,
+    "Another applicant cannot read the application",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query("select * from marketplace_supplier_applications"),
+      )
+    ).rows.length === 0,
+    "Supplier cannot read candidate contact data",
+  );
+  ok(
+    (
+      await admin(() =>
+        db.query("select * from marketplace_supplier_applications"),
+      )
+    ).rows.length === 1,
+    "Admin can review private application details",
+  );
+  ok(
+    (
+      await candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set brand_name = 'changed while pending' returning id",
+        ),
+      )
+    ).rows.length === 0,
+    "Pending application is locked",
+  );
+  ok(
+    (
+      await candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set status = 'approved', brand_id = 'brand-nak-muay-forge' returning id",
+        ),
+      )
+    ).rows.length === 0,
+    "Applicant cannot self-approve",
+  );
+  ok(
+    (
+      await admin(() =>
+        db.query(
+          "update marketplace_supplier_applications set status = 'approved', brand_id = 'brand-nak-muay-forge' returning id",
+        ),
+      )
+    ).rows.length === 0,
+    "Direct admin PATCH cannot bypass provisioning RPC",
+  );
+  await denied(
+    () => candidate(() => decide(applicationId, 1, "approved")),
+    "applicant calling privileged approval",
+  );
+  await denied(
+    () => supplier(() => decide(applicationId, 1, "approved")),
+    "supplier calling privileged approval",
+  );
+  await denied(
+    () => anon(() => decide(applicationId, 1, "approved")),
+    "anonymous calling approval RPC",
+  );
+  await denied(
+    () => admin(() => decide(applicationId, 1, "rejected")),
+    "rejecting without actionable feedback",
+  );
+  await denied(
+    () => admin(() => decide(applicationId, 1, "admin")),
+    "invalid application decision",
+  );
+  result = await admin(() =>
+    decide(
+      applicationId,
+      1,
+      "rejected",
+      "Please describe your range of equipment.",
+    ),
+  );
+  ok(
+    result.rows[0].revision === 2 &&
+      result.rows[0].review_note.includes("equipment"),
+    "Rejection records feedback and revision",
+  );
+  await denied(
+    () =>
+      candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set status='pending', user_id=$1 where id=$2",
+          [users.applicantB, applicationId],
+        ),
+      ),
+    "reassigning application ownership",
+  );
+  await denied(
+    () =>
+      candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set status='pending', website='javascript:alert(1)' where id=$1",
+          [applicationId],
+        ),
+      ),
+    "unsafe brand website protocol",
+  );
+  await denied(
+    () =>
+      candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set status='pending', authorized=false where id=$1",
+          [applicationId],
+        ),
+      ),
+    "missing representation confirmation",
+  );
+  result = await candidate(() =>
+    db.query(
+      "update marketplace_supplier_applications set status='pending', description='Gloves, shorts and grappling apparel.', review_note='forged' where id=$1 and revision=2 returning *",
+      [applicationId],
+    ),
+  );
+  ok(
+    result.rows[0].revision === 3 && result.rows[0].review_note === "",
+    "Applicant can revise and resubmit; stale feedback is cleared",
+  );
+  ok(
+    (
+      await candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set status='pending' where id=$1 and revision=2 returning id",
+          [applicationId],
+        ),
+      )
+    ).rows.length === 0,
+    "Stale resubmission cannot overwrite a newer application",
+  );
+  await denied(
+    () => admin(() => decide(applicationId, 2, "approved")),
+    "stale application review",
+  );
+  result = await admin(() => decide(applicationId, 3, "approved", "Approved"));
+  const approved = result.rows[0];
+  ok(
+    approved.status === "approved" &&
+      approved.revision === 4 &&
+      approved.brand_id === "brand-" + applicationId,
+    "Approval assigns its deterministic brand",
+  );
+  const newAccount = (
+    await candidate(() => db.query("select * from marketplace_accounts"))
+  ).rows[0];
+  ok(
+    newAccount.role === "supplier" && newAccount.brand_id === approved.brand_id,
+    "Approved applicant receives supplier access",
+  );
+  const publicBrand = (
+    await anon(() =>
+      db.query("select * from marketplace_brands where id=$1", [
+        approved.brand_id,
+      ]),
+    )
+  ).rows[0];
+  ok(
+    publicBrand.name === "New Grappling Gear" &&
+      publicBrand.description.includes("grappling"),
+    "Approved brand profile is public",
+  );
+  ok(
+    !("contact_email" in publicBrand) && !("review_note" in publicBrand),
+    "Public brand excludes private application data",
+  );
+  ok(
+    (
+      await candidate(() =>
+        db.query(
+          "update marketplace_supplier_applications set status='pending' returning id",
+        ),
+      )
+    ).rows.length === 0,
+    "Approved application cannot be reopened by its supplier",
+  );
+  await denied(
+    () => admin(() => decide(applicationId, 3, "approved")),
+    "replaying supplier approval",
+  );
+  result = await candidate(() =>
+    insert("new-brand-product", approved.brand_id),
+  );
+  ok(
+    result.rows[0].brand_id === approved.brand_id,
+    "Provisioned supplier can create products for the new brand",
+  );
+  await denied(
+    () => other(() => insert("new-brand-stolen", approved.brand_id)),
+    "foreign supplier creating products for the new brand",
+  );
+
+  // Duplicate brand names fail without partially creating an account or changing status.
+  await candidateB(() =>
+    apply(applicationB, users.applicantB, "NEW GRAPPLING GEAR"),
+  );
+  await denied(
+    () => admin(() => decide(applicationB, 1, "approved")),
+    "duplicate brand name ignoring case",
+  );
+  ok(
+    (
+      await candidateB(() =>
+        db.query(
+          "select status, revision from marketplace_supplier_applications",
+        ),
+      )
+    ).rows[0].status === "pending",
+    "Failed approval keeps application pending",
+  );
+  ok(
+    (await candidateB(() => db.query("select * from marketplace_accounts")))
+      .rows.length === 0,
+    "Failed approval grants no supplier access",
+  );
+
+  // Force a failure after brand insertion to exercise full transactional rollback.
+  await candidateC(() =>
+    apply(applicationC, users.applicantC, "Rollback Gear"),
+  );
+  await db.exec(`create function public.test_deny_supplier_provision() returns trigger language plpgsql as $$
+    begin if new.user_id = '${users.applicantC}'::uuid then raise exception 'Test provisioning failure'; end if; return new; end; $$;
+    create trigger test_deny_supplier_provision before insert on marketplace_accounts for each row execute function public.test_deny_supplier_provision();`);
+  await denied(
+    () => admin(() => decide(applicationC, 1, "approved")),
+    "provisioning failure after brand insert",
+  );
+  ok(
+    (
+      await anon(() =>
+        db.query("select * from marketplace_brands where id=$1", [
+          "brand-" + applicationC,
+        ]),
+      )
+    ).rows.length === 0,
+    "Failed provisioning rolls back the brand profile",
+  );
+  ok(
+    (await candidateC(() => db.query("select * from marketplace_accounts")))
+      .rows.length === 0,
+    "Failed provisioning leaves no account",
+  );
+  const rolledBack = (
+    await candidateC(() =>
+      db.query("select * from marketplace_supplier_applications"),
+    )
+  ).rows[0];
+  ok(
+    rolledBack.status === "pending" && rolledBack.revision === 1,
+    "Failed provisioning rolls back application status and revision",
+  );
+  await db.exec(
+    "drop trigger test_deny_supplier_provision on marketplace_accounts; drop function public.test_deny_supplier_provision()",
+  );
+  await admin(() => decide(applicationC, 1, "approved"));
+  ok(
+    (await candidateC(() => db.query("select * from marketplace_accounts")))
+      .rows[0].role === "supplier",
+    "Approval succeeds after the provisioning issue is resolved",
+  );
+  const reviewFunctions =
+    await db.query(`select n.nspname, p.prosecdef, p.proconfig from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where p.proname='review_supplier_application' order by n.nspname`);
+  ok(
+    reviewFunctions.rows.length === 2 &&
+      reviewFunctions.rows[0].nspname === "private" &&
+      reviewFunctions.rows[0].prosecdef === true &&
+      reviewFunctions.rows[1].prosecdef === false,
+    "Privileged provisioning stays private; exposed wrapper uses caller permissions",
+  );
+  ok(
+    reviewFunctions.rows.every((row) =>
+      row.proconfig.some((setting) => setting.startsWith("search_path=")),
+    ),
+    "Provisioning functions pin their search path",
+  );
+  const applicationGrants = (
+    await db.query(`select
+    has_table_privilege('authenticated','marketplace_brands','INSERT') as brand_write,
+    has_table_privilege('authenticated','marketplace_accounts','INSERT') as account_write,
+    has_function_privilege('anon','public.review_supplier_application(uuid,integer,text,text)','EXECUTE') as anonymous_review`)
+  ).rows[0];
+  ok(
+    Object.values(applicationGrants).every((allowed) => allowed === false),
+    "Raw brand/account provisioning and anonymous reviews remain revoked",
+  );
+
   const permissions = await db.query(`select
     has_table_privilege('anon', 'public.marketplace_listings', 'INSERT') as anon_write,
     has_table_privilege('authenticated', 'public.marketplace_accounts', 'UPDATE') as role_write,
@@ -594,7 +944,7 @@ try {
     "select relrowsecurity from pg_class where relname like 'marketplace_%' and relkind = 'r'",
   );
   ok(
-    policies.rows.length === 4 &&
+    policies.rows.length === 5 &&
       policies.rows.every((row) => row.relrowsecurity),
     "All marketplace tables enforce RLS",
   );

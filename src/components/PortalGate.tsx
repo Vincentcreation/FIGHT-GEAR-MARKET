@@ -39,9 +39,14 @@ export function PortalGate({
       <div className="empty-state">
         <h1>Marketplace access pending</h1>
         <p>The marketplace team will assign your supplier or admin access.</p>
-        <Link href="/portal" className="btn btn-primary">
-          Your account
-        </Link>
+        <div className="action-row">
+          <Link href="/sell" className="btn btn-primary">
+            Your supplier application
+          </Link>
+          <Link href="/portal" className="btn btn-secondary">
+            Your account
+          </Link>
+        </div>
       </div>
     );
   }
