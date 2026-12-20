@@ -81,8 +81,8 @@ export function slugify(value: string): string {
 
 export function defaultVariantKind(category: Category): Product["variantKind"] {
   if (category === "gloves") return "weight";
-  if (category === "shorts") return "size";
-  return "length";
+  if (category === "hand-wraps") return "length";
+  return "size";
 }
 
 export function defaultVariants(kind: Product["variantKind"]): Variant[] {
@@ -122,6 +122,16 @@ export function defaultVariants(kind: Product["variantKind"]): Variant[] {
     { id: "v-new-45", label: "4.5 m", sku: "NEW-45", priceUsd: 15, stock: 20 },
     { id: "v-new-5", label: "5 m", sku: "NEW-5", priceUsd: 17, stock: 20 },
   ];
+}
+
+export function defaultVariantsForCategory(category: Category): Variant[] {
+  if (category === "gis")
+    return [
+      { id: "v-new-a0", label: "A0", sku: "NEW-A0", priceUsd: 98, stock: 10 },
+      { id: "v-new-a1", label: "A1", sku: "NEW-A1", priceUsd: 98, stock: 10 },
+      { id: "v-new-a2", label: "A2", sku: "NEW-A2", priceUsd: 98, stock: 10 },
+    ];
+  return defaultVariants(defaultVariantKind(category));
 }
 
 export function listingToProduct(listing: PortalListing): Product {

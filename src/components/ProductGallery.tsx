@@ -12,11 +12,17 @@ export function ProductGallery({ product }: { product: Product }) {
     <div className="product-gallery">
       <ProductPhoto
         image={current}
+        demoSrc={product.demoImage}
         name={product.name}
         color={product.color}
         label={CATEGORY_LABELS[product.category]}
         className="product-photo--hero"
       />
+      {product.demoImage ? (
+        <p className="photo-caption">
+          Illustrative demo imagery. This is a fictional product.
+        </p>
+      ) : null}
       {images.length > 1 ? (
         <div
           className="photo-thumbnails"

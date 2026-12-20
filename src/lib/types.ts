@@ -1,4 +1,10 @@
-export type Category = "gloves" | "shorts" | "hand-wraps";
+export type Category =
+  | "gloves"
+  | "shorts"
+  | "hand-wraps"
+  | "shin-guards"
+  | "gis"
+  | "rashguards";
 
 export type Brand = {
   id: string;
@@ -36,6 +42,8 @@ export type Product = {
   variants: Variant[];
   color: string;
   images?: ProductImage[];
+  /** Local illustrative image for the fictional seed catalog only. */
+  demoImage?: string;
 };
 
 export type CartItem = {
@@ -72,6 +80,9 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   gloves: "Gloves",
   shorts: "Shorts",
   "hand-wraps": "Hand wraps",
+  "shin-guards": "Shin guards",
+  gis: "BJJ gis",
+  rashguards: "Rashguards",
 };
 
 export const COMMISSION_RATES = [0.01, 0.02, 0.05] as const;

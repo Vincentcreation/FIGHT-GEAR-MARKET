@@ -9,8 +9,8 @@ export function DemoBanner() {
       <span className="demo-banner__mark">DEMO</span>
       <p>
         {mode === "demo"
-          ? "Local marketplace demo with fictional brands and simulated orders."
-          : "Marketplace preview. Orders, payments, and shipping are simulated."}
+          ? "Preview collection · Sample products · No real payments"
+          : "Marketplace preview · Orders and payments are simulated"}
       </p>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PortalGate } from "@/components/PortalGate";
+import { LaunchPreparation } from "@/components/LaunchPreparation";
 import { SupplierApplicationQueue } from "@/components/SupplierApplicationQueue";
 import { usePortal } from "@/context/PortalContext";
 import { LISTING_STATUS_LABELS } from "@/lib/portal";
@@ -36,6 +37,7 @@ function AdminReviewBoard() {
         </Link>
       </div>
 
+      <LaunchPreparation />
       <SupplierApplicationQueue />
       <section className="section">
         <div className="section__head">

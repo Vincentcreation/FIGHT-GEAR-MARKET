@@ -32,24 +32,52 @@ export function ProductPageClient({ slug }: { slug: string }) {
   const brand = brands.find((entry) => entry.id === product.brandId);
 
   return (
-    <div className="product-layout">
-      <ProductGallery product={product} />
-      <div>
-        <header className="page-intro">
-          <p className="eyebrow">{CATEGORY_LABELS[product.category]}</p>
-          <h1>{product.name}</h1>
-          {brand ? (
-            <p>
-              By{" "}
-              <Link href={`/brands/${brand.slug}`}>
-                <strong>{brand.name}</strong>
-              </Link>
-            </p>
-          ) : null}
-          <p>{product.description}</p>
-        </header>
-        <AddToCartForm product={product} />
+    <>
+      <nav className="breadcrumbs" aria-label="Breadcrumb">
+        <Link href="/catalog">Catalog</Link>
+        <span>/</span>
+        <Link href={`/catalog?category=${product.category}`}>
+          {CATEGORY_LABELS[product.category]}
+        </Link>
+      </nav>
+      <div className="product-layout">
+        <ProductGallery product={product} />
+        <div>
+          <header className="page-intro">
+            <p className="eyebrow">{CATEGORY_LABELS[product.category]}</p>
+            <h1>{product.name}</h1>
+            {brand ? (
+              <p>
+                By{" "}
+                <Link href={`/brands/${brand.slug}`}>
+                  <strong>{brand.name}</strong>
+                </Link>
+              </p>
+            ) : null}
+            <p>{product.description}</p>
+          </header>
+          <AddToCartForm product={product} />
+          <div className="product-information">
+            <details>
+              <summary>Choosing your size</summary>
+              <p>
+                Check the available sizes, weights or lengths for this item.
+                Labels vary by brand; confirmed brand size charts will be needed
+                for live collections.
+              </p>
+            </details>
+            <details>
+              <summary>Delivery &amp; returns</summary>
+              <p>
+                This preview uses simulated orders. Real delivery options and
+                return conditions will be confirmed with each supplier before
+                launch.
+              </p>
+              <Link href="/help">Read shopping information</Link>
+            </details>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

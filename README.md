@@ -1,6 +1,6 @@
 # Fight Gear Market
 
-Marketplace demo for martial arts equipment and apparel, starting with Muay Thai gear. English catalog, cart, one-brand simulated orders, and a configurable commission view (1% / 2% / 5%, default 5%).
+Marketplace demo for martial arts equipment and apparel: striking, grappling and everyday training. English storefront, searchable catalog, supplier applications and product management, one-brand simulated orders, and a configurable commission view (1% / 2% / 5%, default 5%).
 
 Source plan: [`PLAN-MARKETPLACE.md`](./PLAN-MARKETPLACE.md)
 
@@ -20,6 +20,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+The dev launcher accepts Next's `--hostname` / `--port` and preview-runner
+`--host` / `--strictPort` arguments. It enables the system TLS certificate store
+for Turbopack font downloads; it does not disable certificate verification.
+
 Other scripts:
 
 ```bash
@@ -29,6 +33,8 @@ npm run lint
 npm run verify:flow           # requires the dev server on :3000
 npm run verify:branding       # logo + theme colors at 375px and 1440px
 npm run verify:logo-fallback  # simulates logo load failure; text-only home link
+npm run verify:storefront     # search, sort, disciplines, gi order and responsive pages
+npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
 Capture/video scripts write to `ARTIFACTS_DIR` when set. Otherwise they use `/opt/cursor/artifacts` if that folder exists, or `./artifacts` locally:
@@ -48,7 +54,25 @@ Three fictional Thai brands:
 - **Siam Strike Co.** (Chiang Mai)
 - **Rama Ringwear** (Phuket)
 
-Categories: gloves (weight variants), shorts (size variants), hand wraps (length variants).
+21 fictional products across six categories: gloves (weight variants), hand wraps
+(length variants), shorts, shin guards, BJJ gis and rashguards (size variants).
+Gi defaults use A0 / A1 / A2 when a supplier creates a draft.
+
+The catalog supports text/SKU search, discipline, category and brand filters,
+price/name sorting, and an in-stock filter. Filters are encoded in shareable URLs.
+The home page uses one compact brand mark, a training hero, discipline cards and
+a selection spanning both striking and grappling.
+
+`public/images/demo` contains generated, generic illustrative imagery for the
+fictional seed products. These are not supplier photographs. Only demo seed
+products receive these images; connected products and supplier drafts use their
+own uploaded photos or a placeholder. Replace all sample brands, products and
+illustrations with authorized supplier material before real sales.
+
+`/about` introduces FGM, `/help` explains shopping and the preview's limitations,
+and `/admin` includes a launch preparation guide. These informational pages do
+not claim that unconfirmed shipping, return or legal policies are already active.
+See [LAUNCH-READINESS.md](./LAUNCH-READINESS.md) for the remaining launch decisions.
 
 A persistent **DEMO** banner marks the UI as non-production.
 
@@ -201,7 +225,8 @@ paths; attached objects cannot be overwritten or deleted by marketplace policies
 Photo removal detaches metadata before cleanup. Failed cleanup can leave private,
 unreferenced uploads; operational cleanup is still needed before launch.
 
-Products without photos, including the fictional seed catalog, keep placeholders.
+Supplier products without photos keep placeholders. The fictional demo seed
+catalog uses the illustrative assets described above.
 Out-of-stock variants cannot be added to the cart, cumulative cart quantities
 cannot exceed loaded stock, and a stock reduction blocks a stale cart order.
 These browser checks support the demo; they do not reserve stock between shoppers.
@@ -229,3 +254,17 @@ Run that test instance on port 3001 and run the verification script from another
 terminal. The script intercepts its test API requests in the browser. Use
 `BASE_URL` to change the app URL. Run the existing demo purchase, supplier, and
 branding checks against a default-mode instance.
+
+### Continuous verification
+
+GitHub Actions builds and checks demo and connected modes independently on PRs
+and main-branch pushes. It runs the database checks plus the storefront,
+supplier, onboarding, purchase, branding and fallback suites in demo mode; the
+connected job uses the Supabase HTTP double. No hosted project or secret is needed.
+
+Outside a managed preview environment, `npm run verify:production` starts the
+previously built app on loopback, waits for readiness, runs the matching suite
+and stops the server. Build and run with the same mode/environment variables.
+Install the test browser first with `npx playwright install --with-deps chromium`.
+The default ports are 3000 (demo) and 3001 (connected), overridable with
+`FGM_TEST_PORT`. In managed Work Mode, interactive QA uses the daemon-owned preview.

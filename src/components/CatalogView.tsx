@@ -1,41 +1,33 @@
 "use client";
 
+import Link from "next/link";
 import { CatalogFilters } from "@/components/CatalogFilters";
 import { ProductCard } from "@/components/ProductCard";
 import { usePortal } from "@/context/PortalContext";
+import { browseProducts, type BrowseFilters } from "@/lib/catalog-browse";
 
-export function CatalogView({
-  brand,
-  category,
-}: {
-  brand?: string;
-  category?: string;
-}) {
-  const { catalogProducts, hydrated, mode, error, refresh, brands } =
-    usePortal();
-
-  const filtered = catalogProducts.filter((product) => {
-    const productBrand = brands.find((entry) => entry.id === product.brandId);
-    const brandOk =
-      !brand || productBrand?.slug === brand || product.brandId === brand;
-    const categoryOk = !category || product.category === category;
-    return brandOk && categoryOk;
-  });
-
+export function CatalogView({ filters }: { filters: BrowseFilters }) {
+  const { catalogProducts, hydrated, error, refresh, brands } = usePortal();
+  const filtered = browseProducts(catalogProducts, brands, filters);
+  const hasFilters = Object.entries(filters).some(
+    ([key, value]) => value && !(key === "sort" && value === "featured"),
+  );
   return (
     <div>
-      <header className="page-intro">
-        <p className="eyebrow">Catalog</p>
-        <h1>Martial arts gear</h1>
-        <p>
-          {mode === "demo"
-            ? "Explore demo brands and approved supplier listings."
-            : "Explore equipment and apparel from our marketplace brands."}
-        </p>
+      <header className="page-intro catalog-intro">
+        <div>
+          <p className="eyebrow">Find your next training kit</p>
+          <h1>Martial arts gear</h1>
+          <p>
+            From the bag to the mats. Explore equipment and apparel by
+            discipline, category and brand.
+          </p>
+        </div>
+        <Link href="/help" className="section-link">
+          How shopping works
+        </Link>
       </header>
-
-      <CatalogFilters brand={brand} category={category} />
-
+      <CatalogFilters filters={filters} />
       {error ? (
         <div className="callout" role="alert">
           <p>{error}</p>
@@ -48,21 +40,32 @@ export function CatalogView({
           </button>
         </div>
       ) : null}
-
-      <p className="muted" style={{ marginBottom: "1rem" }}>
-        {hydrated ? `Showing ${filtered.length}` : "Loading"} product
-        {filtered.length === 1 ? "" : "s"}
-        {brand ? ` · brand ${brand}` : ""}
-        {category ? ` · ${category}` : ""}
-      </p>
-
-      {filtered.length === 0 ? (
+      <div className="catalog-results">
+        <p className="muted" role="status">
+          {hydrated
+            ? `${filtered.length} product${filtered.length === 1 ? "" : "s"}`
+            : "Loading products…"}
+          {filters.q ? ` matching “${filters.q}”` : ""}
+        </p>
+        <div>
+          {hasFilters ? (
+            <Link href="/catalog" className="section-link">
+              Clear filters
+            </Link>
+          ) : null}
+          <span className="muted">Prices in USD</span>
+        </div>
+      </div>
+      {hydrated && filtered.length === 0 ? (
         <div className="empty-state">
           <h2>No products match</h2>
-          <p>Clear a filter to see more of the demo catalog.</p>
+          <p>Try another search or clear a filter to explore the collection.</p>
+          <Link href="/catalog" className="btn btn-primary">
+            Browse all gear
+          </Link>
         </div>
       ) : (
-        <div className="product-grid">
+        <div className="product-grid" data-testid="catalog-products">
           {filtered.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

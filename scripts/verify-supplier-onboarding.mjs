@@ -126,12 +126,22 @@ try {
   });
   await page
     .getByLabel("Product name", { exact: true })
-    .fill("New brand demo gloves");
+    .fill("New brand demo gi");
+  await page.getByLabel("Category", { exact: true }).selectOption("gis");
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await page
     .getByTestId("listing-status")
     .filter({ hasText: "Draft" })
     .waitFor();
+  assert.equal(
+    await page
+      .getByTestId("variant-row")
+      .first()
+      .getByLabel("Label", { exact: true })
+      .inputValue(),
+    "A0",
+    "A new gi draft must use gi size defaults",
+  );
   await page
     .getByRole("button", { name: "Submit for review", exact: true })
     .click();
@@ -143,13 +153,13 @@ try {
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await page
     .locator(".listing-table li")
-    .filter({ hasText: "New brand demo gloves" })
+    .filter({ hasText: "New brand demo gi" })
     .filter({ hasText: "Published" })
     .waitFor();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.goto(brandUrl, { waitUntil: "networkidle" });
   await page
-    .getByRole("link", { name: "New brand demo gloves", exact: true })
+    .getByRole("link", { name: "New brand demo gi", exact: true })
     .click();
   await page.getByRole("button", { name: /Add to cart/ }).click();
   await page.goto(base + "/cart", { waitUntil: "networkidle" });

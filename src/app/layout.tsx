@@ -21,7 +21,7 @@ const body = Manrope({
 export const metadata: Metadata = {
   title: "Fight Gear Market",
   description:
-    "Explore a demo marketplace for martial arts equipment and apparel, starting with Muay Thai gloves, shorts, and hand wraps.",
+    "Explore Fight Gear Market, a preview marketplace for striking, grappling and training equipment, apparel and supplier brands.",
 };
 
 export default function RootLayout({

@@ -824,7 +824,8 @@ try {
     .click();
   await applicant
     .getByLabel("Product name", { exact: true })
-    .fill("New brand training gloves");
+    .fill("New brand training gi");
+  await applicant.getByLabel("Category", { exact: true }).selectOption("gis");
   await applicant
     .getByRole("button", { name: "Save draft", exact: true })
     .click();
@@ -843,15 +844,16 @@ try {
   await admin.getByRole("button", { name: "Approve", exact: true }).click();
   await admin
     .locator(".listing-table li")
-    .filter({ hasText: "New brand training gloves" })
+    .filter({ hasText: "New brand training gi" })
     .filter({ hasText: "Published" })
     .waitFor();
   await shopper.goto(base + "/catalog?brand=" + createdBrand.slug, {
     waitUntil: "networkidle",
   });
   await shopper
-    .getByRole("link", { name: "New brand training gloves", exact: true })
+    .getByRole("link", { name: "New brand training gi", exact: true })
     .click();
+  await shopper.getByRole("button", { name: /^A2/ }).click();
   await shopper.getByRole("button", { name: /Add to cart/ }).click();
   await shopper.goto(base + "/cart", { waitUntil: "networkidle" });
   const newBrandCart = shopper

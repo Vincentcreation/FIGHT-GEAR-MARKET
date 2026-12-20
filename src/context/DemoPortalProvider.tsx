@@ -25,7 +25,7 @@ import type { Variant } from "@/lib/types";
 import {
   canManageListing,
   defaultVariantKind,
-  defaultVariants,
+  defaultVariantsForCategory,
   listingToProduct,
   PORTAL_ACCOUNTS,
   slugify,
@@ -197,7 +197,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
         summary: input.summary.trim(),
         description: input.description.trim(),
         variantKind,
-        variants: defaultVariants(variantKind),
+        variants: defaultVariantsForCategory(input.category),
         color: input.color || "#9A1C23",
         images: [],
         status: "draft",
@@ -229,7 +229,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
         variants:
           patch.variants ??
           (category !== current.category
-            ? defaultVariants(variantKind)
+            ? defaultVariantsForCategory(category)
             : current.variants),
         updatedAt: new Date().toISOString(),
       };

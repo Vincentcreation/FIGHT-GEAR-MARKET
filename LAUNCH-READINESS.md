@@ -1,0 +1,52 @@
+# Fight Gear Market — préparation au lancement
+
+Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvelles images sont des illustrations de démonstration, les marques initiales sont fictives, les commandes sont simulées et aucun paiement réel n'est encaissé. Le mode connecté est préparé dans le code et les migrations ; les services hébergés restent à activer et à tester.
+
+## Parcours à présenter aux partenaires
+
+1. Ouvrir l'accueil, puis explorer Striking, Grappling et Training.
+2. Rechercher un produit, trier les prix, filtrer la catégorie et la marque.
+3. Ouvrir une fiche, choisir une variante et ajouter au panier. Vérifier les ruptures et les quantités disponibles.
+4. Simuler une commande pour une marque et consulter sa confirmation.
+5. Ouvrir `/sell`, essayer la candidature de démonstration, puis ouvrir `/portal` avec le compte admin.
+6. Demander une correction, réviser et approuver la candidature. Consulter la nouvelle page de marque.
+7. Créer un produit avec photos, variantes, prix et stock ; le soumettre puis l'approuver.
+8. Consulter la préparation du lancement dans `/admin` et les informations acheteurs dans `/help`.
+
+## Conditions à réunir avant les premières ventes
+
+| Dossier              | Preuve attendue                                                                                                                           | Responsable à désigner                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Exploitant           | Entité qui exploite FGM, adresse et coordonnées professionnelles, comptabilité et compte bancaire adaptés                                 | Propriétaire + professionnels compétents |
+| Vendeur              | Vendeur identifié sur la facture, responsabilités de la plateforme et du fournisseur                                                      | Propriétaire + fournisseur               |
+| Autorisations        | Accord écrit de vente sur FGM, pays autorisés, droits sur les marques, logos, textes et photos                                            | Chaque fournisseur                       |
+| Modèle économique    | Commission ou marge, assiette de calcul, frais assumés, délais de règlement et ajustements des remboursements                             | Propriétaire + fournisseur               |
+| Catalogue            | Vraies références, variantes et SKU, prix/devise, stock confirmé, guide de tailles et caractéristiques validées                           | Chaque fournisseur                       |
+| Transport            | Poids et dimensions emballés, tarifs par destination, transporteur, suivi, délais et procédure colis perdu                                | Fournisseur + transporteur               |
+| Importation          | Partie responsable de l'importation, documents nécessaires, traitement des taxes/droits et information avant paiement                     | Exploitant + conseils/transporteur       |
+| Retours              | Conditions et délais validés, adresse de retour, défauts, mauvaise taille, frais et responsabilités                                       | Fournisseur + exploitant                 |
+| Support              | Canal de contact réel, responsable des réponses et suivi des incidents                                                                    | Exploitant                               |
+| Paiement             | Flux confirmé avec le prestataire, tests de paiement, annulation, remboursement et rapprochement                                          | Exploitant + prestataire                 |
+| Informations légales | Conditions de vente, confidentialité, traitement des demandes et informations requises selon les marchés retenus                          | Exploitant + conseils compétents         |
+| Infrastructure       | Projet de données dédié, accès de l'admin, confirmation email, variables, domaine, sauvegardes, surveillance et procédure de restauration | Responsable technique                    |
+
+Les pages d'information du site décrivent la démonstration et les points à confirmer. Elles ne remplacent pas les conditions commerciales et documents définitifs du futur vendeur.
+
+## Premier pilote
+
+- Sélectionner deux ou trois fournisseurs et cinq à dix modèles par fournisseur.
+- Confirmer un premier marché et chiffrer plusieurs paniers représentatifs.
+- Effectuer une expédition test suivie et mesurer le coût complet, les frais éventuels à réception et le délai réel.
+- Tester un cas d'annulation et de remboursement et le relevé de commission.
+- Ouvrir les ventes seulement après confirmation des conditions et validation du parcours réel.
+
+## Limites techniques à lever
+
+- Activer le projet Supabase dédié et appliquer les migrations dans l'ordre.
+- Vérifier les règles d'accès avec de vrais comptes distincts et les photos avec le vrai service Storage.
+- Configurer l'envoi et la confirmation d'email, la récupération de compte et les réglages anti-abus.
+- Définir le flux de paiement réel retenu. Le panier actuel vérifie le stock chargé dans le navigateur ; il ne réserve et ne déduit aucun stock côté serveur.
+- Prévoir la gestion des commandes réelles, du transport, des remboursements et du rapprochement selon le modèle validé.
+- Remplacer le tarif de port fictif de 18 USD et les commissions de démonstration par les conditions approuvées.
+- Remplacer les illustrations par les visuels autorisés des vrais produits. Retirer ou séparer le catalogue fictif du futur catalogue en vente.
+- Finaliser les documents et coordonnées de l'exploitant, puis vérifier le déploiement choisi et le parcours mobile sur cet environnement.

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   defaultVariantKind,
-  defaultVariants,
+  defaultVariantsForCategory,
   listingToProduct,
   slugify,
   type PortalAccount,
@@ -160,7 +160,7 @@ export async function insertDraft(
       category: input.category,
       color: input.color,
       variant_kind: variantKind,
-      variants: defaultVariants(variantKind),
+      variants: defaultVariantsForCategory(input.category),
     })
     .select()
     .single();
@@ -178,7 +178,7 @@ export async function saveDraft(
   const variants =
     patch.variants ??
     (category !== current.category
-      ? defaultVariants(variantKind)
+      ? defaultVariantsForCategory(category)
       : current.variants);
   const images = patch.images ?? current.images ?? [];
   validateVariants(variants);

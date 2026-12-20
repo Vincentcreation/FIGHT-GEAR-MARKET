@@ -6,8 +6,7 @@ import { useState } from "react";
 import { PortalGate } from "@/components/PortalGate";
 import { usePortal } from "@/context/PortalContext";
 import {
-  defaultVariantKind,
-  defaultVariants,
+  defaultVariantsForCategory,
   LISTING_STATUS_LABELS,
   type PortalListing,
 } from "@/lib/portal";
@@ -207,9 +206,7 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
             onChange={(event) => {
               const category = event.target.value as DraftInput["category"];
               setFields({ ...fields, category });
-              setVariants(
-                variantFields(defaultVariants(defaultVariantKind(category))),
-              );
+              setVariants(variantFields(defaultVariantsForCategory(category)));
             }}
           >
             {Object.entries(CATEGORY_LABELS).map(([value, label]) => (

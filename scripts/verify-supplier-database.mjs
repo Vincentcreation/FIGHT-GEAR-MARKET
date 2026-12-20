@@ -932,6 +932,44 @@ try {
     "Raw brand/account provisioning and anonymous reviews remain revoked",
   );
 
+  const sizedVariants = JSON.stringify([
+    { id: "a2", label: "A2", sku: "GEAR-A2", priceUsd: 98, stock: 4 },
+  ]);
+  for (const category of ["gis", "rashguards", "shin-guards"]) {
+    const created = await supplier(() =>
+      db.query(
+        `insert into marketplace_listings
+      (id, slug, brand_id, name, category, variant_kind, variants)
+      values ($1, $1, 'brand-nak-muay-forge', 'New category gear', $2, 'size', $3::jsonb) returning *`,
+        ["category-" + category, category, sizedVariants],
+      ),
+    );
+    ok(
+      created.rows[0].category === category &&
+        created.rows[0].variant_kind === "size",
+      "Supplier can create a sized listing for " + category,
+    );
+    await denied(
+      () =>
+        supplier(() =>
+          db.query(
+            "update marketplace_listings set variant_kind='weight' where id=$1",
+            ["category-" + category],
+          ),
+        ),
+      "wrong variant kind for " + category,
+    );
+  }
+  await denied(
+    () =>
+      supplier(() =>
+        db.query(
+          "update marketplace_listings set category='unsupported' where id='category-gis'",
+        ),
+      ),
+    "unsupported gear category",
+  );
+
   const permissions = await db.query(`select
     has_table_privilege('anon', 'public.marketplace_listings', 'INSERT') as anon_write,
     has_table_privilege('authenticated', 'public.marketplace_accounts', 'UPDATE') as role_write,

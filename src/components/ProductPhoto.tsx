@@ -13,12 +13,14 @@ export function ProductPhoto({
   color,
   label,
   className = "",
+  demoSrc,
 }: {
   image?: ProductImage;
   name: string;
   color: string;
   label?: string;
   className?: string;
+  demoSrc?: string;
 }) {
   const { mode, account } = usePortal();
   const [source, setSource] = useState<{
@@ -28,6 +30,7 @@ export function ProductPhoto({
   } | null>(null);
   const viewer = `${mode}:${account?.id ?? "public"}`;
   const path = image?.path;
+  const [failedDemo, setFailedDemo] = useState<string | null>(null);
 
   useEffect(() => {
     if (!path) return;
@@ -66,19 +69,24 @@ export function ProductPhoto({
 
   const url =
     source?.path === path && source?.viewer === viewer ? source.url : undefined;
+  const illustration =
+    mode === "demo" && demoSrc !== failedDemo ? demoSrc : undefined;
+  const displayed = url ?? illustration;
   return (
     <div
       className={`product-photo ${className}`}
       style={{ "--swatch": color } as CSSProperties}
     >
-      {url ? (
+      {displayed ? (
         <Image
-          src={url}
-          alt={image?.alt || name}
+          src={displayed}
+          alt={url ? image?.alt || name : `Illustrative demo image for ${name}`}
           fill
           unoptimized
           sizes="(max-width: 700px) 100vw, 50vw"
-          onError={() => setSource(null)}
+          onError={() =>
+            url ? setSource(null) : setFailedDemo(demoSrc ?? null)
+          }
         />
       ) : (
         <span className="product-swatch__label">

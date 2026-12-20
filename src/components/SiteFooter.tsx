@@ -6,12 +6,18 @@ export function SiteFooter() {
       <div className="site-footer__inner">
         <div>
           <p className="site-footer__name">Fight Gear Market</p>
+          <p className="site-footer__tagline">
+            For every discipline. For every round.
+          </p>
           <p className="site-footer__note">
             Local demo. One brand per simulated order.
           </p>
         </div>
         <div className="site-footer__links">
           <Link href="/catalog">Browse catalog</Link>
+          <Link href="/brands">Explore brands</Link>
+          <Link href="/about">About FGM</Link>
+          <Link href="/help">Delivery &amp; returns</Link>
           <Link href="/sell">Become a supplier</Link>
           <Link href="/commission">Commission calculator</Link>
         </div>
