@@ -12,7 +12,7 @@ export function CatalogView({
   brand?: string;
   category?: string;
 }) {
-  const { catalogProducts, hydrated } = usePortal();
+  const { catalogProducts, hydrated, mode, error, refresh } = usePortal();
 
   const filtered = catalogProducts.filter((product) => {
     const productBrand = getBrandById(product.brandId);
@@ -26,14 +26,28 @@ export function CatalogView({
     <div>
       <header className="page-intro">
         <p className="eyebrow">Catalog</p>
-        <h1>Muay Thai gear</h1>
+        <h1>Martial arts gear</h1>
         <p>
-          Filter by fictional brand and category. Seed demo products plus
-          supplier listings approved by admin appear here.
+          {mode === "demo"
+            ? "Explore demo brands and approved supplier listings."
+            : "Explore equipment and apparel from our marketplace brands."}
         </p>
       </header>
 
       <CatalogFilters brand={brand} category={category} />
+
+      {error ? (
+        <div className="callout" role="alert">
+          <p>{error}</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => void refresh()}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
 
       <p className="muted" style={{ marginBottom: "1rem" }}>
         {hydrated ? `Showing ${filtered.length}` : "Loading"} product

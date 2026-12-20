@@ -2,13 +2,40 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
 import { getBrandById } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 import { PORTAL_ACCOUNTS } from "@/lib/portal";
 
 export default function PortalSignInPage() {
   const router = useRouter();
-  const { account, signIn, signOut, hydrated } = usePortal();
+  const {
+    account,
+    signIn,
+    signInWithPassword,
+    signOut,
+    hydrated,
+    signedIn,
+    mode,
+    error,
+    refresh,
+  } = usePortal();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (mode === "supabase" && account)
+      router.replace(account.role === "admin" ? "/admin" : "/supplier");
+  }, [mode, account, router]);
+
+  async function login(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    if (await signInWithPassword(email, password)) setPassword("");
+    setBusy(false);
+  }
 
   function choose(accountId: string) {
     signIn(accountId);
@@ -20,16 +47,82 @@ export default function PortalSignInPage() {
   return (
     <div className="portal-page">
       <header className="page-intro">
-        <p className="eyebrow">Supplier portal demo</p>
+        <p className="eyebrow">
+          {mode === "demo" ? "Supplier portal demo" : "Supplier portal"}
+        </p>
         <h1>Sign in</h1>
         <p>
-          Local demo accounts only. Create a draft as a brand, approve it as
-          admin, then confirm it appears in the public catalog. Supabase auth
-          comes later.
+          {mode === "demo"
+            ? "Try the supplier and admin demo accounts to create and review product listings."
+            : "Sign in to manage your brand’s products and review their publication status."}
         </p>
       </header>
 
       {!hydrated ? <p className="muted">Loading…</p> : null}
+
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {mode === "supabase" && signedIn && hydrated && !account ? (
+        <aside className="callout" role="status">
+          {error
+            ? "Your account is signed in. Check access again to retry loading your workspace."
+            : "Your account is signed in. The marketplace team will assign your supplier or admin access."}
+          <div className="action-row">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void refresh()}
+            >
+              Check access
+            </button>
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </button>
+          </div>
+        </aside>
+      ) : null}
+
+      {mode === "supabase" && !signedIn ? (
+        <form className="portal-form" onSubmit={login}>
+          <label>
+            Email
+            <input
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={busy}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={busy}
+            />
+          </label>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={busy || !hydrated}
+          >
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      ) : null}
 
       {account ? (
         <aside className="callout" role="status">
@@ -40,27 +133,29 @@ export default function PortalSignInPage() {
         </aside>
       ) : null}
 
-      <div className="account-grid">
-        {PORTAL_ACCOUNTS.map((entry) => {
-          const brand = entry.brandId ? getBrandById(entry.brandId) : null;
-          return (
-            <button
-              key={entry.id}
-              type="button"
-              className="account-card"
-              onClick={() => choose(entry.id)}
-            >
-              <p className="eyebrow">{entry.role}</p>
-              <h2>{entry.name}</h2>
-              <p className="muted">
-                {brand
-                  ? `Manages ${brand.name} listings only.`
-                  : "Reviews pending supplier listings."}
-              </p>
-            </button>
-          );
-        })}
-      </div>
+      {mode === "demo" ? (
+        <div className="account-grid">
+          {PORTAL_ACCOUNTS.map((entry) => {
+            const brand = entry.brandId ? getBrandById(entry.brandId) : null;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                className="account-card"
+                onClick={() => choose(entry.id)}
+              >
+                <p className="eyebrow">{entry.role}</p>
+                <h2>{entry.name}</h2>
+                <p className="muted">
+                  {brand
+                    ? `Manages ${brand.name} listings only.`
+                    : "Reviews pending supplier listings."}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="action-row" style={{ marginTop: "1.5rem" }}>
         <Link href="/catalog" className="btn btn-secondary">

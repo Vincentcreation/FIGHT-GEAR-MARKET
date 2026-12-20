@@ -1,12 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ProductCard } from "@/components/ProductCard";
-import { brands, products } from "@/data/catalog";
+import { FeaturedProducts } from "@/components/FeaturedProducts";
+import { brands } from "@/data/catalog";
 
 export default function HomePage() {
-  const featured = products.slice(0, 6);
-
   return (
     <>
       <section className="hero" aria-label="Fight Gear Market hero">
@@ -67,11 +65,7 @@ export default function HomePage() {
             <h2>Start with these pieces</h2>
           </div>
         </div>
-        <div className="product-grid">
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <FeaturedProducts />
       </section>
     </>
   );

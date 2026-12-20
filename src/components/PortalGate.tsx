@@ -12,11 +12,38 @@ export function PortalGate({
   role: PortalRole | PortalRole[];
   children: ReactNode;
 }) {
-  const { account, hydrated } = usePortal();
+  const { account, hydrated, mode, signedIn, error, refresh } = usePortal();
   const allowed = Array.isArray(role) ? role : [role];
 
   if (!hydrated) {
     return <p className="muted">Loading portal…</p>;
+  }
+
+  if (error && !account) {
+    return (
+      <div className="empty-state" role="alert">
+        <p>{error}</p>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => void refresh()}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!account && signedIn) {
+    return (
+      <div className="empty-state">
+        <h1>Marketplace access pending</h1>
+        <p>The marketplace team will assign your supplier or admin access.</p>
+        <Link href="/portal" className="btn btn-primary">
+          Your account
+        </Link>
+      </div>
+    );
   }
 
   if (!account) {
@@ -24,9 +51,9 @@ export function PortalGate({
       <div className="empty-state">
         <h1>Sign in required</h1>
         <p>
-          This area is for{" "}
-          {allowed.map((entry) => entry).join(" or ")} demo accounts. Choose a
-          role on the portal sign-in page.
+          {mode === "demo"
+            ? "Choose a demo account on the portal sign-in page."
+            : "Sign in with your marketplace account to continue."}
         </p>
         <Link href="/portal" className="btn btn-primary">
           Open portal sign-in
@@ -50,5 +77,21 @@ export function PortalGate({
     );
   }
 
-  return children;
+  return (
+    <>
+      {error ? (
+        <div className="callout" role="alert">
+          <p>{error}</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => void refresh()}
+          >
+            Refresh listing
+          </button>
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }

@@ -20,6 +20,7 @@ export type PortalListing = Product & {
   reviewedAt?: string;
   reviewNote?: string;
   source: "supplier";
+  revision?: number;
 };
 
 export const PORTAL_ACCOUNTS: PortalAccount[] = [

@@ -20,10 +20,6 @@ import {
   type SimulatedOrder,
 } from "@/lib/types";
 
-const CART_KEY = "fgm-demo-cart";
-const RATE_KEY = "fgm-demo-commission-rate";
-const ORDERS_KEY = "fgm-demo-orders";
-
 type MarketplaceContextValue = {
   cart: CartItem[];
   commissionRate: number;
@@ -64,7 +60,10 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
-  const { catalogProducts } = usePortal();
+  const { catalogProducts, mode } = usePortal();
+  const cartKey = "fgm-" + mode + "-cart";
+  const rateKey = "fgm-" + mode + "-commission-rate";
+  const ordersKey = "fgm-" + mode + "-orders";
   const [cart, setCart] = useState<CartItem[]>([]);
   const [commissionRate, setCommissionRateState] = useState(DEFAULT_COMMISSION_RATE);
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
@@ -73,8 +72,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const resolveProduct = useCallback(
     (productId: string): Product | undefined =>
       catalogProducts.find((product) => product.id === productId) ??
-      getProductById(productId),
-    [catalogProducts],
+      (mode === "demo" ? getProductById(productId) : undefined),
+    [catalogProducts, mode],
   );
 
   const resolveVariant = useCallback(
@@ -84,9 +83,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const savedCart = readJson<CartItem[]>(CART_KEY, []);
-    const savedRate = readJson<number>(RATE_KEY, DEFAULT_COMMISSION_RATE);
-    const savedOrders = readJson<SimulatedOrder[]>(ORDERS_KEY, []);
+    const savedCart = readJson<CartItem[]>(cartKey, []);
+    const savedRate = readJson<number>(rateKey, DEFAULT_COMMISSION_RATE);
+    const savedOrders = readJson<SimulatedOrder[]>(ordersKey, []);
     setCart(savedCart);
     setCommissionRateState(
       COMMISSION_RATES.includes(savedRate as (typeof COMMISSION_RATES)[number])
@@ -95,22 +94,22 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     );
     setOrders(savedOrders);
     setHydrated(true);
-  }, []);
+  }, [cartKey, rateKey, ordersKey]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  }, [cart, hydrated]);
+    window.localStorage.setItem(cartKey, JSON.stringify(cart));
+  }, [cart, hydrated, cartKey]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(RATE_KEY, JSON.stringify(commissionRate));
-  }, [commissionRate, hydrated]);
+    window.localStorage.setItem(rateKey, JSON.stringify(commissionRate));
+  }, [commissionRate, hydrated, rateKey]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
-  }, [orders, hydrated]);
+    window.localStorage.setItem(ordersKey, JSON.stringify(orders));
+  }, [orders, hydrated, ordersKey]);
 
   const setCommissionRate = useCallback((rate: number) => {
     if (!COMMISSION_RATES.includes(rate as (typeof COMMISSION_RATES)[number])) return;

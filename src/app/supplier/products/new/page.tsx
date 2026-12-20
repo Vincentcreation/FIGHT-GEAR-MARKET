@@ -15,16 +15,26 @@ function NewDraftForm() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Category>("gloves");
   const [color, setColor] = useState("#9A1C23");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     if (!name.trim()) {
       setError("Product name is required.");
       return;
     }
-    const listing = createDraft({ name, summary, description, category, color });
+    if (saving) return;
+    setSaving(true);
+    const listing = await createDraft({
+      name,
+      summary,
+      description,
+      category,
+      color,
+    });
+    setSaving(false);
     if (!listing) {
       setError("Could not create draft for this account.");
       return;
@@ -37,17 +47,27 @@ function NewDraftForm() {
       <header className="page-intro">
         <p className="eyebrow">New listing</p>
         <h1>Create draft</h1>
-        <p>Drafts stay private to your brand until you submit them for admin review.</p>
+        <p>
+          Drafts stay private to your brand until you submit them for admin
+          review.
+        </p>
       </header>
 
       <form className="portal-form" onSubmit={onSubmit}>
         <label>
           Product name
-          <input value={name} onChange={(event) => setName(event.target.value)} required />
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+          />
         </label>
         <label>
           Summary
-          <input value={summary} onChange={(event) => setSummary(event.target.value)} />
+          <input
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+          />
         </label>
         <label>
           Description
@@ -82,8 +102,8 @@ function NewDraftForm() {
         </label>
         {error ? <p className="form-error">{error}</p> : null}
         <div className="action-row">
-          <button type="submit" className="btn btn-primary">
-            Save draft
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? "Saving…" : "Save draft"}
           </button>
           <Link href="/supplier" className="btn btn-secondary">
             Cancel

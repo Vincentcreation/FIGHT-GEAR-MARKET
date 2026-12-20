@@ -3,15 +3,20 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AddToCartForm } from "@/components/AddToCartForm";
-import { getBrandById, getProductBySlug as getSeedProduct } from "@/data/catalog";
+import {
+  getBrandById,
+  getProductBySlug as getSeedProduct,
+} from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 import { CATEGORY_LABELS } from "@/lib/types";
 
 export function ProductPageClient({ slug }: { slug: string }) {
-  const { getProductBySlug, hydrated } = usePortal();
-  const product = getSeedProduct(slug) ?? (hydrated ? getProductBySlug(slug) : undefined);
+  const { getProductBySlug, hydrated, mode } = usePortal();
+  const seedProduct = mode === "demo" ? getSeedProduct(slug) : undefined;
+  const product =
+    seedProduct ?? (hydrated ? getProductBySlug(slug) : undefined);
 
-  if (!hydrated && !getSeedProduct(slug)) {
+  if (!hydrated && !seedProduct) {
     return <p className="muted">Loading product…</p>;
   }
 
