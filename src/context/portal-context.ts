@@ -3,6 +3,7 @@
 import { createContext } from "react";
 import type { PortalAccount, PortalListing } from "@/lib/portal";
 import type { Brand, Product, Variant } from "@/lib/types";
+import type { CatalogImportProduct } from "@/lib/catalog-import";
 import type {
   PortalIdentity,
   SupplierApplication,
@@ -50,6 +51,9 @@ export type PortalContextValue = {
   signOut: () => void | Promise<void>;
   refresh: () => void | Promise<void>;
   createDraft: (input: DraftInput) => Promise<PortalListing | null>;
+  importCatalog: (
+    products: CatalogImportProduct[],
+  ) => Promise<PortalListing[] | null>;
   updateDraft: (id: string, patch: DraftPatch) => Promise<PortalListing | null>;
   addPhoto: (id: string, file: File) => Promise<PortalListing | null>;
   removePhoto: (id: string, path: string) => Promise<PortalListing | null>;

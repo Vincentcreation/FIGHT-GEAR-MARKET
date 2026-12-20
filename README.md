@@ -34,6 +34,8 @@ npm run verify:flow           # requires the dev server on :3000
 npm run verify:branding       # logo + theme colors at 375px and 1440px
 npm run verify:logo-fallback  # simulates logo load failure; text-only home link
 npm run verify:storefront     # search, sort, disciplines, gi order and responsive pages
+npm run verify:catalog-import # CSV parsing, validation, limits and stable import identities
+npm run verify:supplier-import # demo import UI, private drafts and duplicate prevention
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -232,6 +234,40 @@ cannot exceed loaded stock, and a stock reduction blocks a stale cart order.
 These browser checks support the demo; they do not reserve stock between shoppers.
 No hosted project, bucket or database has been created or modified for this step.
 
+### Import a supplier catalog
+
+Approved suppliers can open **Import catalog CSV** in `/supplier`. Download the
+template from that screen, replace its sample data, then upload a UTF-8 CSV/TSV
+file or paste its contents. **Preview import** groups variants and checks the
+entire file before **Create drafts** saves anything. Add photos and submit each
+draft through the existing review flow after import.
+
+The columns are `product_key`, `name`, `category`, `summary`, `description`,
+`variant_label`, `sku`, `price_usd`, `stock`, and `color`. All column names must
+be present; summary/description/color may be blank. Repeat the same product key
+and product details on every variant row. Keys are normalized to lowercase and
+accept 1–64 letters, digits, hyphens or underscores. SKU text retains leading
+zeros. Use a decimal point for USD prices and a nonnegative whole number for
+stock. Commas, semicolons, tabs, BOM and quoted multiline fields are supported.
+
+Each import is limited to 512 KB, 25 products and 250 variant rows, with at most
+100 variants per product. Unsupported columns (including brand IDs, publication
+status and photo URLs), inconsistent product details, duplicate labels/SKUs,
+invalid prices and invalid stock block the import. SKUs already loaded for the
+current brand are also rejected. This is a creation workflow, not a stock-sync
+or update tool; other concurrent workflows do not have a database-wide SKU
+uniqueness rule.
+
+Stable brand/key identities prevent a repeated file from creating duplicates,
+even if its names or SKUs change. Existing listings are never overwritten.
+Connected mode inserts the complete batch in one request under the supplier's
+existing RLS policies; a database error rolls back the batch. Demo mode persists
+one batch before updating the UI. If an acknowledgement is lost, check the
+workspace before retrying with the same product keys. The connected UI test
+double exercises both rejected batches and lost acknowledgements; PostgreSQL
+tests verify real multi-row rollback, privacy and replay rejection. No hosted
+services were activated for this workflow.
+
 ### Local verification
 
 `npm run verify:supplier-database` executes all migrations and checks their
@@ -258,8 +294,8 @@ branding checks against a default-mode instance.
 ### Continuous verification
 
 GitHub Actions builds and checks demo and connected modes independently on PRs
-and main-branch pushes. It runs the database checks plus the storefront,
-supplier, onboarding, purchase, branding and fallback suites in demo mode; the
+and main-branch pushes. It runs the CSV unit checks, database checks and storefront,
+supplier, onboarding, import, purchase, branding and fallback suites in demo mode; the
 connected job uses the Supabase HTTP double. No hosted project or secret is needed.
 
 Outside a managed preview environment, `npm run verify:production` starts the

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 // Tests the real connected UI/client against a test-only Supabase HTTP double.
@@ -68,6 +69,8 @@ const brands = [
 ];
 const applications = [];
 const listings = [];
+let importFault = null;
+let importRequests = 0;
 const notes = new Map();
 const photos = new Map();
 const user = (account) => ({
@@ -331,20 +334,56 @@ async function api(route) {
     if (method === "POST") {
       const input = request.postDataJSON();
       assert.equal(account?.role, "supplier");
-      assert.equal(input.brand_id, account.brand_id);
+      const batch = Array.isArray(input);
+      const entries = batch ? input : [input];
+      for (const entry of entries) {
+        assert.equal(entry.brand_id, account.brand_id);
+        assert(
+          !entry.status || entry.status === "draft",
+          "Imports cannot self-publish",
+        );
+      }
+      if (batch) {
+        importRequests += 1;
+        assert(entries.length > 0 && entries.length <= 25);
+        if (importFault === "reject") {
+          importFault = null;
+          return reply(
+            { message: "Test service unavailable", code: "XX000" },
+            503,
+          );
+        }
+      }
+      if (
+        entries.some((entry) =>
+          listings.some((listing) => listing.id === entry.id),
+        )
+      )
+        return reply(
+          { message: "Duplicate import identity", code: "23505" },
+          409,
+        );
       const now = new Date().toISOString();
-      const row = {
+      const rows = entries.map((entry) => ({
         images: [],
-        ...input,
+        ...entry,
         status: "draft",
         revision: 1,
         created_at: now,
         updated_at: now,
         submitted_at: null,
         reviewed_at: null,
-      };
-      listings.push(row);
-      return single(row);
+      }));
+      listings.push(...rows);
+      if (batch && importFault === "lost-response") {
+        importFault = null;
+        // Simulate a committed transaction whose acknowledgement never reaches the client.
+        return reply(
+          { message: "Test acknowledgement unavailable", code: "XX000" },
+          503,
+        );
+      }
+      return batch ? reply(rows) : single(rows[0]);
     }
     const id = url.searchParams.get("id")?.replace("eq.", "");
     const revision = Number(
@@ -867,13 +906,131 @@ try {
     (await shopper.locator("body").innerText()).includes(createdBrand.name),
     "New brand completes the simulated purchase flow",
   );
+  // Bulk imports remain drafts, reject duplicate keys and recover from uncertain results.
+  const importCsv = await readFile(
+    new URL("../public/templates/fgm-catalog-template.csv", import.meta.url),
+    "utf8",
+  );
+  await applicant.goto(base + "/supplier/import", { waitUntil: "networkidle" });
+  async function previewImport(text) {
+    await applicant.getByLabel("CSV content", { exact: true }).fill(text);
+    await applicant
+      .getByRole("button", { name: "Preview import", exact: true })
+      .click();
+    await applicant
+      .getByRole("heading", { name: "Review your import", exact: true })
+      .waitFor();
+  }
+  const beforeImport = listings.length;
+  await previewImport(importCsv);
+  await applicant
+    .getByText("2 products · 3 variants · Prices in USD", { exact: true })
+    .waitFor();
+  importFault = "reject";
+  await applicant
+    .getByRole("button", { name: "Create 2 drafts", exact: true })
+    .click();
+  await applicant
+    .getByRole("alert")
+    .filter({ hasText: "Import could not be confirmed" })
+    .waitFor();
+  assert.equal(
+    listings.length,
+    beforeImport,
+    "Rejected batch must not add any drafts",
+  );
+  assert.equal(importRequests, 1);
+  await applicant
+    .getByRole("button", { name: "Create 2 drafts", exact: true })
+    .click();
+  await applicant
+    .getByRole("heading", { name: "2 drafts created", exact: true })
+    .waitFor();
+  assert.equal(importRequests, 2);
+  const imported = listings.slice(beforeImport);
+  assert.equal(imported.length, 2);
+  assert(
+    imported.every(
+      (row) => row.status === "draft" && row.brand_id === createdBrand.id,
+    ),
+  );
+  await shopper.goto(base + "/catalog?brand=" + createdBrand.slug, {
+    waitUntil: "networkidle",
+  });
+  assert.equal(
+    await shopper
+      .getByRole("link", { name: "Sample Training Gloves", exact: true })
+      .count(),
+    0,
+  );
+  await applicant.goto(base + "/supplier/import", { waitUntil: "networkidle" });
+  await previewImport(importCsv);
+  await applicant
+    .getByRole("alert")
+    .filter({ hasText: "already imported" })
+    .waitFor();
+  assert.equal(
+    await applicant
+      .getByRole("button", { name: "Create 2 drafts", exact: true })
+      .count(),
+    0,
+  );
+  assert.equal(
+    importRequests,
+    2,
+    "Known duplicates must be blocked before another API write",
+  );
+
+  const uncertainCsv = importCsv
+    .replaceAll("sample-gloves,", "uncertain-gloves,")
+    .replaceAll("sample-gi,", "uncertain-gi,")
+    .replaceAll("FGM-SAMPLE-", "UNCERTAIN-");
+  await previewImport(uncertainCsv);
+  await applicant
+    .getByText("2 products · 3 variants · Prices in USD", { exact: true })
+    .waitFor();
+  importFault = "lost-response";
+  await applicant
+    .getByRole("button", { name: "Create 2 drafts", exact: true })
+    .click();
+  await applicant
+    .getByRole("alert")
+    .filter({ hasText: "Import could not be confirmed" })
+    .waitFor();
+  assert.equal(listings.length, beforeImport + 4);
+  await applicant
+    .getByRole("button", { name: "Create 2 drafts", exact: true })
+    .click();
+  await applicant
+    .getByRole("alert")
+    .filter({ hasText: "No new drafts were saved" })
+    .waitFor();
+  assert.equal(
+    listings.length,
+    beforeImport + 4,
+    "Retry after a lost acknowledgement cannot duplicate drafts",
+  );
+  await applicant.reload({ waitUntil: "networkidle" });
+  await previewImport(uncertainCsv);
+  await applicant
+    .getByRole("alert")
+    .filter({ hasText: "already imported" })
+    .waitFor();
+  const isolatedSupplier = await pageFor(accounts[1]);
+  await isolatedSupplier.goto(base + "/supplier/products/" + imported[0].id, {
+    waitUntil: "networkidle",
+  });
+  await isolatedSupplier
+    .getByRole("heading", { name: "Listing not found", exact: true })
+    .waitFor();
+
   assert.deepEqual(
     pageErrors,
     [],
     "Connected pages must not raise runtime errors",
   );
   console.log(
-    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, rejection/resubmission, shared photos, stock limits, supplier onboarding, new brand checkout, sign-out",
+    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, photos, stock, onboarding, new brand checkout, CSV import, batch failure and safe retries",
   );
 } catch (error) {
   console.error("CONNECTED PORTAL FAILED", error.message);

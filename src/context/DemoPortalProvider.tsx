@@ -23,6 +23,11 @@ import {
 } from "@/lib/product-validation";
 import type { Variant } from "@/lib/types";
 import {
+  assertImportConflicts,
+  prepareImportedDrafts,
+  type CatalogImportProduct,
+} from "@/lib/catalog-import";
+import {
   canManageListing,
   defaultVariantKind,
   defaultVariantsForCategory,
@@ -100,6 +105,8 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latestListings = useRef<PortalListing[]>([]);
+  const importInProgress = useRef(false);
+  const ownerSession = useRef(0);
 
   const storeListing = useCallback((listing: PortalListing) => {
     const previous = latestListings.current;
@@ -157,6 +164,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   }, [applications, hydrated]);
 
   const signIn = useCallback((accountId: string) => {
+    ownerSession.current += 1;
     const next =
       [
         ...PORTAL_ACCOUNTS,
@@ -174,6 +182,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
+    ownerSession.current += 1;
     setAccount(null);
     setIdentity(null);
     setError(null);
@@ -250,6 +259,52 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     },
     [account, storeListing],
   );
+
+  async function importCatalog(products: CatalogImportProduct[]) {
+    if (
+      importInProgress.current ||
+      account?.role !== "supplier" ||
+      !account.brandId
+    )
+      return null;
+    importInProgress.current = true;
+    const session = ownerSession.current;
+    const brandId = account.brandId;
+    setError(null);
+    try {
+      const drafts = await prepareImportedDrafts(brandId, products);
+      if (session !== ownerSession.current) return null;
+      const persisted = readJson<PortalListing[]>(LISTINGS_KEY, []);
+      const previous = [
+        ...new Map(
+          [...latestListings.current, ...persisted].map((listing) => [
+            listing.id,
+            listing,
+          ]),
+        ).values(),
+      ];
+      assertImportConflicts(drafts, [
+        ...seedProducts.filter((product) => product.brandId === brandId),
+        ...previous.filter((listing) => listing.brandId === brandId),
+      ]);
+      const next = [...drafts, ...previous];
+      // Persist the whole batch before updating the UI; storage failure saves no partial batch.
+      window.localStorage.setItem(LISTINGS_KEY, JSON.stringify(next));
+      latestListings.current = next;
+      setListings(next);
+      return drafts;
+    } catch (error) {
+      if (session === ownerSession.current)
+        setError(
+          error instanceof ProductInputError
+            ? error.message
+            : "Could not save this import in browser storage. Check your workspace and available storage before trying again.",
+        );
+      return null;
+    } finally {
+      importInProgress.current = false;
+    }
+  }
 
   async function addPhoto(id: string, file: File) {
     const current = latestListings.current.find((listing) => listing.id === id);
@@ -530,6 +585,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     ),
     demoAccounts: [...PORTAL_ACCOUNTS, ...approvedAccounts(applications)],
     startDemoApplication: () => {
+      ownerSession.current += 1;
       setIdentity(DEMO_APPLICANT);
       setAccount(
         approvedAccounts(latestApplications.current).find(
@@ -570,6 +626,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     signIn,
     signOut,
     createDraft,
+    importCatalog,
     updateDraft,
     addPhoto,
     removePhoto,

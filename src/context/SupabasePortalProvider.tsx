@@ -12,6 +12,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import {
   addListingPhoto,
   insertDraft,
+  insertImportedDrafts,
   readPortal,
   removeListingPhoto,
   reviewDraft,
@@ -23,6 +24,11 @@ import {
 import { PortalContext, type PortalContextValue } from "./portal-context";
 import type { PortalListing } from "@/lib/portal";
 import { ProductInputError } from "@/lib/product-validation";
+import {
+  assertImportConflicts,
+  prepareImportedDrafts,
+  type CatalogImportProduct,
+} from "@/lib/catalog-import";
 import {
   decideSupplierApplication,
   submitSupplierApplication,
@@ -171,6 +177,46 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function importCatalog(
+    products: CatalogImportProduct[],
+  ): Promise<PortalListing[] | null> {
+    const current = latest.current.account;
+    if (writing.current || current?.role !== "supplier" || !current.brandId)
+      return null;
+    writing.current = true;
+    const owner = userId.current;
+    setError(null);
+    try {
+      const drafts = await prepareImportedDrafts(current.brandId, products);
+      if (!mounted.current || owner !== userId.current) return null;
+      assertImportConflicts(
+        drafts,
+        latest.current.listings.filter(
+          (listing) => listing.brandId === current.brandId,
+        ),
+      );
+      const imported = await insertImportedDrafts(getBrowserSupabase(), drafts);
+      if (!mounted.current || owner !== userId.current) return null;
+      ++version.current;
+      latest.current = {
+        ...latest.current,
+        listings: [...imported, ...latest.current.listings],
+      };
+      setSnapshot(latest.current);
+      return imported;
+    } catch (error) {
+      if (mounted.current && owner === userId.current)
+        setError(
+          error instanceof ProductInputError
+            ? error.message
+            : "Import could not be confirmed. Refresh your supplier workspace before retrying with the same product keys.",
+        );
+      return null;
+    } finally {
+      writing.current = false;
+    }
+  }
+
   async function signInWithPassword(email: string, password: string) {
     setError(null);
     try {
@@ -296,6 +342,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
           throw new Error("Supplier access required.");
         return insertDraft(getBrowserSupabase(), current.brandId, input);
       }),
+    importCatalog,
     updateDraft: (id, patch) =>
       mutate(() => {
         const current = latest.current.listings.find(

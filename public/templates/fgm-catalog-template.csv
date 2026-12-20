@@ -1,0 +1,4 @@
+product_key,name,category,summary,description,variant_label,sku,price_usd,stock,color
+sample-gloves,Sample Training Gloves,gloves,Sample product for import testing,Replace these sample details with supplier-approved product information.,12 oz,FGM-SAMPLE-G-12,80.00,10,#9A1C23
+sample-gloves,Sample Training Gloves,gloves,Sample product for import testing,Replace these sample details with supplier-approved product information.,14 oz,FGM-SAMPLE-G-14,84.00,8,#9A1C23
+sample-gi,Sample Matwork Gi,gis,Sample gi for import testing,Replace these sample details with the brand's confirmed sizing and product information.,A2,FGM-SAMPLE-GI-A2,98.00,6,#E8E6DF

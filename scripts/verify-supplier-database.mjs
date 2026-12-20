@@ -970,6 +970,105 @@ try {
     "unsupported gear category",
   );
 
+  // A CSV import uses one multi-row INSERT under the existing supplier role.
+  const bulkInsert = (rows) =>
+    db.query(
+      `insert into marketplace_listings
+    (id, slug, brand_id, name, category, variant_kind, variants)
+    select id, id, brand_id, 'Imported gear', 'gloves', 'weight', variants
+    from jsonb_to_recordset($1::jsonb) as item(id text, brand_id text, variants jsonb)
+    returning id, status`,
+      [JSON.stringify(rows)],
+    );
+  const bulkRow = (
+    id,
+    brand = "brand-nak-muay-forge",
+    value = JSON.parse(variants),
+  ) => ({ id, brand_id: brand, variants: value });
+  const bulk = await supplier(() =>
+    bulkInsert([bulkRow("bulk-one"), bulkRow("bulk-two")]),
+  );
+  ok(
+    bulk.rows.length === 2 && bulk.rows.every((row) => row.status === "draft"),
+    "Batch import creates only own-brand drafts",
+  );
+  ok(
+    (
+      await anon(() =>
+        db.query("select id from marketplace_listings where id like 'bulk-%'"),
+      )
+    ).rows.length === 0,
+    "Imported drafts remain private to anonymous shoppers",
+  );
+  ok(
+    (
+      await other(() =>
+        db.query("select id from marketplace_listings where id like 'bulk-%'"),
+      )
+    ).rows.length === 0,
+    "Imported drafts remain private to other suppliers",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        bulkInsert([
+          bulkRow("bulk-own-rollback"),
+          bulkRow("bulk-foreign", "brand-siam-strike"),
+        ]),
+      ),
+    "batch containing another brand",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query(
+          "select id from marketplace_listings where id='bulk-own-rollback'",
+        ),
+      )
+    ).rows.length === 0,
+    "A foreign-brand row rolls back the complete batch",
+  );
+  const invalidBatchVariants = [
+    { id: "invalid", label: "12 oz", sku: "INVALID", priceUsd: 0, stock: 1 },
+  ];
+  await denied(
+    () =>
+      supplier(() =>
+        bulkInsert([
+          bulkRow("bulk-valid-rollback"),
+          bulkRow("bulk-invalid", "brand-nak-muay-forge", invalidBatchVariants),
+        ]),
+      ),
+    "batch containing an invalid price",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query(
+          "select id from marketplace_listings where id='bulk-valid-rollback'",
+        ),
+      )
+    ).rows.length === 0,
+    "An invalid variant rolls back the complete batch",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        bulkInsert([bulkRow("bulk-retry-rollback"), bulkRow("bulk-one")]),
+      ),
+    "batch replay of an existing import identity",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query(
+          "select id from marketplace_listings where id='bulk-retry-rollback'",
+        ),
+      )
+    ).rows.length === 0,
+    "Repeated import identity saves no partial retry",
+  );
+
   const permissions = await db.query(`select
     has_table_privilege('anon', 'public.marketplace_listings', 'INSERT') as anon_write,
     has_table_privilege('authenticated', 'public.marketplace_accounts', 'UPDATE') as role_write,

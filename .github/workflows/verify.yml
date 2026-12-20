@@ -38,6 +38,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run verify:catalog-import
       - if: matrix.mode == 'demo'
         run: npm run verify:supplier-database
       - run: npx playwright install --with-deps chromium

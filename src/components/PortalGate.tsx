@@ -8,9 +8,11 @@ import type { PortalRole } from "@/lib/portal";
 export function PortalGate({
   role,
   children,
+  showError = true,
 }: {
   role: PortalRole | PortalRole[];
   children: ReactNode;
+  showError?: boolean;
 }) {
   const { account, hydrated, mode, signedIn, error, refresh } = usePortal();
   const allowed = Array.isArray(role) ? role : [role];
@@ -84,7 +86,7 @@ export function PortalGate({
 
   return (
     <>
-      {error ? (
+      {showError && error ? (
         <div className="callout" role="alert">
           <p>{error}</p>
           <button

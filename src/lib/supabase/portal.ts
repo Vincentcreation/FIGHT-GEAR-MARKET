@@ -168,6 +168,39 @@ export async function insertDraft(
   return toListing(data);
 }
 
+export async function insertImportedDrafts(
+  client: SupabaseClient,
+  drafts: PortalListing[],
+): Promise<PortalListing[]> {
+  const { data, error } = await client
+    .from("marketplace_listings")
+    .insert(
+      drafts.map((draft) => ({
+        id: draft.id,
+        slug: draft.slug,
+        brand_id: draft.brandId,
+        name: draft.name,
+        summary: draft.summary,
+        description: draft.description,
+        category: draft.category,
+        color: draft.color,
+        variant_kind: draft.variantKind,
+        variants: draft.variants,
+        images: [],
+        status: "draft",
+      })),
+    )
+    .select();
+  if (error?.code === "23505")
+    throw new ProductInputError(
+      "One or more product keys were already imported. No new drafts were saved. Review your workspace before trying again.",
+    );
+  if (error) throw error;
+  if (data?.length !== drafts.length)
+    throw new Error("Import result could not be confirmed.");
+  return (data as ListingRow[]).map((row) => toListing(row));
+}
+
 export async function saveDraft(
   client: SupabaseClient,
   current: PortalListing,

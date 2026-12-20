@@ -11,6 +11,7 @@ Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvel
 5. Ouvrir `/sell`, essayer la candidature de démonstration, puis ouvrir `/portal` avec le compte admin.
 6. Demander une correction, réviser et approuver la candidature. Consulter la nouvelle page de marque.
 7. Créer un produit avec photos, variantes, prix et stock ; le soumettre puis l'approuver.
+   Pour un catalogue plus large, utiliser `/supplier/import` : télécharger le modèle CSV, prévisualiser les produits et variantes, puis créer les brouillons. Ajouter les photos et soumettre chaque fiche après vérification. Un import ne met pas à jour le stock de fiches existantes.
 8. Consulter la préparation du lancement dans `/admin` et les informations acheteurs dans `/help`.
 
 ## Conditions à réunir avant les premières ventes

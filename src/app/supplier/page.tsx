@@ -27,6 +27,9 @@ function SupplierDashboard() {
         <Link href="/supplier/products/new" className="btn btn-primary">
           New product draft
         </Link>
+        <Link href="/supplier/import" className="btn btn-secondary">
+          Import catalog CSV
+        </Link>
         {brand ? (
           <Link href={`/brands/${brand.slug}`} className="btn btn-secondary">
             View brand profile

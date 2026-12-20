@@ -58,6 +58,7 @@ try {
         "verify-purchase-flow.mjs",
         "verify-supplier-flow.mjs",
         "verify-supplier-onboarding.mjs",
+        "verify-supplier-import.mjs",
         "capture-branding-screens.mjs",
         "verify-logo-fallback.mjs",
       ];

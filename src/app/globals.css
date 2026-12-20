@@ -1759,3 +1759,93 @@ button:disabled {
 .launch-table tbody th {
   min-width: 9rem;
 }
+
+.catalog-import > *,
+.import-product {
+  min-width: 0;
+}
+.import-source,
+.import-instructions,
+.import-product {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 1.25rem;
+  border-radius: var(--radius);
+}
+.import-instructions summary,
+.import-product summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.import-instructions li + li,
+.import-errors li + li {
+  margin-top: 0.6rem;
+}
+.import-source {
+  display: grid;
+  gap: 0.8rem;
+}
+.import-source label {
+  font-weight: 600;
+}
+.import-source p {
+  margin: 0;
+}
+.import-source input[type="file"] {
+  max-width: 100%;
+}
+.import-source textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid var(--line);
+  padding: 0.85rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.import-preview {
+  display: grid;
+  gap: 1rem;
+}
+.import-preview > h2,
+.import-preview > p {
+  margin: 0;
+}
+.import-errors,
+.import-result,
+.import-product,
+.import-source {
+  overflow-wrap: anywhere;
+}
+.import-errors {
+  border-left: 4px solid var(--brick);
+}
+.import-table {
+  overflow-x: auto;
+  margin-block: 1rem;
+}
+.import-table table {
+  width: 100%;
+  min-width: 440px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.import-table th,
+.import-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--line);
+}
+.import-table thead {
+  background: var(--bg);
+}
+.import-description {
+  white-space: pre-line;
+}
+.import-confirm {
+  padding-block: 0.5rem;
+}
+.import-result li + li {
+  margin-top: 0.5rem;
+}

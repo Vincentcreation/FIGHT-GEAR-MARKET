@@ -12,6 +12,8 @@
     "verify:logo-fallback": "node scripts/verify-logo-fallback.mjs",
     "verify:storefront": "node scripts/verify-storefront.mjs",
     "verify:production": "node scripts/verify-production.mjs",
+    "verify:catalog-import": "node --import tsx --test scripts/catalog-import.test.ts",
+    "verify:supplier-import": "node scripts/verify-supplier-import.mjs",
     "verify:supplier-flow": "node scripts/verify-supplier-flow.mjs",
     "verify:supplier-database": "node scripts/verify-supplier-database.mjs",
     "verify:connected-portal": "node scripts/verify-connected-portal.mjs",
@@ -20,6 +22,7 @@
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
     "next": "15.5.31",
+    "papaparse": "5.7.2",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
@@ -28,12 +31,14 @@
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/papaparse": "5.5.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.31",
     "playwright": "^1.49.1",
     "tailwindcss": "^4",
+    "tsx": "4.23.16",
     "typescript": "^5"
   }
 }
