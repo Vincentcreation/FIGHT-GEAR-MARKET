@@ -32,7 +32,8 @@ export function CartView() {
       <div className="empty-state">
         <h1>Cart is empty</h1>
         <p>
-          Add gloves, shorts, or wraps from the catalog to simulate an order.
+          Explore martial arts equipment and apparel, then add your gear to
+          simulate an order.
         </p>
         <Link href="/catalog" className="btn btn-primary">
           Browse catalog

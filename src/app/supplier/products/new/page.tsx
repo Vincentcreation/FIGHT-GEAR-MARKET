@@ -78,8 +78,9 @@ function NewDraftForm() {
           />
         </label>
         <label>
-          Category
+          <span id="product-category-label">Category</span>
           <select
+            aria-labelledby="product-category-label"
             value={category}
             onChange={(event) => setCategory(event.target.value as Category)}
           >

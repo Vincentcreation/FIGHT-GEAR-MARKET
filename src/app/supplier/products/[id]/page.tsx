@@ -199,8 +199,9 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
           />
         </label>
         <label>
-          Category
+          <span id="product-category-label">Category</span>
           <select
+            aria-labelledby="product-category-label"
             value={fields.category}
             disabled={!editable || busy}
             onChange={(event) => {

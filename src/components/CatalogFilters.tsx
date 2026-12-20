@@ -36,8 +36,9 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
           />
         </label>
         <label>
-          Sort by
+          <span id="catalog-sort-label">Sort by</span>
           <select
+            aria-labelledby="catalog-sort-label"
             name="sort"
             defaultValue={filters.sort ?? "featured"}
             onChange={(event) => event.currentTarget.form?.requestSubmit()}
