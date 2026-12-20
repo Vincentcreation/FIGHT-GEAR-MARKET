@@ -1,23 +1,24 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { ProductPhoto } from "./ProductPhoto";
 import { getBrandById } from "@/data/catalog";
 import { CATEGORY_LABELS, type Product } from "@/lib/types";
 import { formatUsd } from "@/lib/money";
 
 export function ProductCard({ product }: { product: Product }) {
   const brand = getBrandById(product.brandId);
-  const fromPrice = Math.min(...product.variants.map((variant) => variant.priceUsd));
+  const fromPrice = Math.min(
+    ...product.variants.map((variant) => variant.priceUsd),
+  );
 
   return (
     <article className="product-card">
       <Link href={`/products/${product.slug}`} className="product-card__media">
-        <div
-          className="product-swatch"
-          style={{ "--swatch": product.color } as CSSProperties}
-          aria-hidden
-        >
-          <span className="product-swatch__label">{CATEGORY_LABELS[product.category]}</span>
-        </div>
+        <ProductPhoto
+          image={product.images?.[0]}
+          name={product.name}
+          color={product.color}
+          label={CATEGORY_LABELS[product.category]}
+        />
       </Link>
       <div className="product-card__body">
         {brand ? (
@@ -30,6 +31,9 @@ export function ProductCard({ product }: { product: Product }) {
         </h3>
         <p>{product.summary}</p>
         <p className="product-card__price">From {formatUsd(fromPrice)}</p>
+        {product.variants.every((variant) => variant.stock === 0) ? (
+          <p className="muted">Out of stock</p>
+        ) : null}
       </div>
     </article>
   );

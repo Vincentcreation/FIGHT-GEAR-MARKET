@@ -36,6 +36,7 @@ const accounts = [
 ];
 const listings = [];
 const notes = new Map();
+const photos = new Map();
 const user = (account) => ({
   id: account.user_id,
   email: account.email,
@@ -57,8 +58,8 @@ async function api(route) {
   const headers = {
     "access-control-allow-origin": "*",
     "access-control-allow-headers":
-      "authorization,apikey,content-type,x-client-info,x-supabase-api-version,prefer,accept",
-    "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+      "authorization,apikey,content-type,x-client-info,x-supabase-api-version,prefer,accept,x-upsert,cache-control",
+    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
   };
   const reply = (data, status = 200) =>
     route.fulfill({
@@ -86,6 +87,69 @@ async function api(route) {
     return route.fulfill({ status: 204, headers });
   if (url.pathname === "/auth/v1/user")
     return account ? reply(user(account)) : reply({ msg: "Unauthorized" }, 401);
+  const storageBase = "/storage/v1/object/";
+  if (url.pathname.startsWith(storageBase)) {
+    const signed = url.pathname.startsWith(storageBase + "sign/");
+    const key = decodeURIComponent(
+      url.pathname.slice((storageBase + (signed ? "sign/" : "")).length),
+    );
+    const path = key.slice("fgm-product-photos/".length);
+    const listing = listings.find((item) =>
+      path.startsWith(`${item.brand_id}/${item.id}/`),
+    );
+    const allowed =
+      listing &&
+      (account?.role === "admin" ||
+        listing.brand_id === account?.brand_id ||
+        (listing.status === "published" &&
+          listing.images?.some((image) => image.path === path)));
+    if (signed && method === "POST") {
+      if (!allowed || !photos.has(path))
+        return reply({ message: "Not found" }, 404);
+      return reply({
+        signedURL:
+          "/object/sign/fgm-product-photos/" + path + "?token=fgm-test-photo",
+      });
+    }
+    if (signed && method === "GET") {
+      assert.equal(url.searchParams.get("token"), "fgm-test-photo");
+      const photo = photos.get(path);
+      return route.fulfill({
+        status: photo ? 200 : 404,
+        headers,
+        contentType: "image/webp",
+        body: photo ?? Buffer.alloc(0),
+      });
+    }
+    if (method === "POST") {
+      assert.equal(account?.role, "supplier");
+      assert.equal(listing?.brand_id, account.brand_id);
+      assert(["draft", "rejected"].includes(listing.status));
+      const form = await new Request(request.url(), {
+        method,
+        headers: request.headers(),
+        body: request.postDataBuffer(),
+      }).formData();
+      const file = form.get("");
+      assert.equal(file.type, "image/webp");
+      assert(file.size <= 2 * 1024 * 1024);
+      assert(!photos.has(path), "Uploads must not overwrite photos");
+      photos.set(path, Buffer.from(await file.arrayBuffer()));
+      return reply({ Key: key, Id: "test-photo" });
+    }
+    if (method === "DELETE") {
+      for (const name of request.postDataJSON().prefixes) {
+        assert(
+          !listings.some((item) =>
+            item.images?.some((image) => image.path === name),
+          ),
+          "Detach before deleting",
+        );
+        photos.delete(name);
+      }
+      return reply([]);
+    }
+  }
   if (url.pathname === "/rest/v1/marketplace_accounts") {
     return reply(account?.role ? [{ ...account }] : []);
   }
@@ -120,6 +184,7 @@ async function api(route) {
       assert.equal(input.brand_id, account.brand_id);
       const now = new Date().toISOString();
       const row = {
+        images: [],
         ...input,
         status: "draft",
         revision: 1,
@@ -240,6 +305,92 @@ try {
     .waitFor();
   const listingUrl = supplier.url();
 
+  // Binary photos are resized and stored separately from listing metadata.
+  const png = Buffer.from(
+    await supplier.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2000;
+      canvas.height = 1000;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#9A1C23";
+      context.fillRect(0, 0, 2000, 1000);
+      return canvas.toDataURL("image/png").split(",")[1];
+    }),
+    "base64",
+  );
+  await supplier.getByTestId("photo-upload").setInputFiles({
+    name: "fake.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("<svg></svg>"),
+  });
+  await supplier
+    .getByRole("alert")
+    .filter({ hasText: "Choose a JPEG" })
+    .waitFor();
+  await supplier
+    .getByTestId("photo-upload")
+    .setInputFiles({ name: "gloves.png", mimeType: "image/png", buffer: png });
+  await supplier
+    .getByTestId("listing-feedback")
+    .filter({ hasText: "Photos saved." })
+    .waitFor();
+  await supplier.waitForFunction(
+    () => document.querySelector(".photo-editor img")?.naturalWidth === 1600,
+  );
+  await supplier.getByTestId("photo-upload").setInputFiles({
+    name: "gloves-back.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await supplier
+    .getByRole("button", { name: "Set photo 2 as cover" })
+    .waitFor();
+  const originalCover = listings[0].images[0].path;
+  const newCover = listings[0].images[1].path;
+  await supplier.getByRole("button", { name: "Set photo 2 as cover" }).click();
+  await supplier.waitForFunction(
+    (path) => document.querySelector(".photo-editor img")?.src.includes(path),
+    newCover,
+  );
+  assert.notEqual(listings[0].images[0].path, originalCover);
+  await supplier.getByRole("button", { name: "Remove photo 2" }).click();
+  await supplier
+    .getByRole("button", { name: "Remove photo 2" })
+    .waitFor({ state: "detached" });
+  assert.equal(photos.size, 1, "Removed photo must be detached and cleaned up");
+  await supplier.reload({ waitUntil: "networkidle" });
+  await supplier.waitForFunction(
+    () => document.querySelector(".photo-editor img")?.naturalWidth === 1600,
+  );
+  await supplier
+    .getByTestId("photo-upload")
+    .setInputFiles({ name: "detail.png", mimeType: "image/png", buffer: png });
+  await supplier
+    .getByRole("button", { name: "Set photo 2 as cover" })
+    .waitFor();
+  const firstVariant = supplier.getByTestId("variant-row").first();
+  await firstVariant.getByLabel("Price (USD)").fill("91.25");
+  await firstVariant.getByLabel("SKU", { exact: true }).fill("FGM-CUSTOM-12");
+  await firstVariant.getByLabel("Stock", { exact: true }).fill("2");
+  await supplier
+    .getByRole("button", { name: "Add variant", exact: true })
+    .click();
+  const extraVariant = supplier.getByTestId("variant-row").last();
+  await extraVariant.getByLabel("Label", { exact: true }).fill("18 oz");
+  await extraVariant.getByLabel("SKU", { exact: true }).fill("FGM-CUSTOM-18");
+  await extraVariant.getByLabel("Price (USD)").fill("97.50");
+  await extraVariant.getByLabel("Stock", { exact: true }).fill("1");
+  await supplier
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
+  await supplier
+    .getByTestId("listing-feedback")
+    .filter({ hasText: "Draft saved." })
+    .waitFor();
+  assert.equal(listings[0].variants.length, 4);
+  assert.equal(listings[0].variants[0].priceUsd, 91.25);
+  assert.equal(listings[0].variants[0].stock, 2);
+
   const outsider = await pageFor(accounts[1]);
   await outsider.goto(listingUrl, { waitUntil: "networkidle" });
   assert(
@@ -258,6 +409,11 @@ try {
     .filter({ hasText: "Pending review" })
     .waitFor();
   const admin = await pageFor(accounts[2]);
+  await admin.getByText("Review product details", { exact: true }).click();
+  await admin.waitForFunction(
+    () => document.querySelector(".review-details img")?.naturalWidth === 1600,
+  );
+  await admin.getByText(/FGM-CUSTOM-12/).waitFor();
   await admin.getByRole("button", { name: "Reject", exact: true }).click();
   await supplier.reload({ waitUntil: "networkidle" });
   await supplier.getByTestId("admin-note").waitFor();
@@ -285,7 +441,31 @@ try {
   await shopper
     .getByRole("link", { name: "Revised shared gloves", exact: true })
     .click();
+  await shopper.waitForFunction(
+    () => document.querySelector(".product-gallery img")?.naturalWidth === 1600,
+  );
+  const secondPhoto = listings[0].images[1].path;
+  await shopper
+    .getByRole("button", { name: "View photo 2", exact: true })
+    .click();
+  assert.equal(
+    await shopper
+      .getByRole("button", { name: "View photo 2", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await shopper.waitForFunction(
+    (path) =>
+      document.querySelector(".product-photo--hero img")?.src.includes(path),
+    secondPhoto,
+  );
   await shopper.getByRole("button", { name: /12 oz/ }).click();
+  await shopper.getByLabel("Quantity", { exact: true }).fill("3");
+  assert(
+    await shopper.getByRole("button", { name: /Add to cart/ }).isDisabled(),
+    "Cannot exceed stock",
+  );
+  await shopper.getByLabel("Quantity", { exact: true }).fill("1");
   await shopper.getByRole("button", { name: /Add to cart/ }).click();
   assert.equal(await shopper.locator(".cart-count").innerText(), "1");
   assert.equal(
@@ -299,6 +479,51 @@ try {
     ),
     "Mobile product must fit the viewport",
   );
+  await shopper.getByRole("button", { name: /Add to cart/ }).click();
+  assert.equal(await shopper.locator(".cart-count").innerText(), "2");
+  assert(
+    await shopper.getByRole("button", { name: /Add to cart/ }).isDisabled(),
+    "Cart cannot accumulate above stock",
+  );
+  await supplier.goto(listingUrl, { waitUntil: "networkidle" });
+  assert(
+    await supplier
+      .getByTestId("variant-row")
+      .first()
+      .getByLabel("Price (USD)")
+      .isDisabled(),
+    "Published price stays locked",
+  );
+  await supplier
+    .getByTestId("variant-row")
+    .first()
+    .getByLabel("Stock", { exact: true })
+    .fill("0");
+  await supplier
+    .getByRole("button", { name: "Save stock", exact: true })
+    .click();
+  await supplier
+    .getByTestId("listing-feedback")
+    .filter({ hasText: "Stock saved." })
+    .waitFor();
+  await shopper.reload({ waitUntil: "networkidle" });
+  await shopper.getByRole("button", { name: /12 oz/ }).click();
+  assert(
+    await shopper
+      .getByRole("button", { name: "Out of stock", exact: true })
+      .isDisabled(),
+  );
+  await shopper.goto(base + "/cart", { waitUntil: "networkidle" });
+  await shopper
+    .getByRole("alert")
+    .filter({ hasText: "Stock has changed" })
+    .waitFor();
+  assert(
+    await shopper
+      .getByRole("button", { name: "Place simulated order", exact: true })
+      .isDisabled(),
+    "Stale cart cannot order unavailable stock",
+  );
   await supplier.goto(base + "/supplier", { waitUntil: "networkidle" });
   await supplier.getByRole("button", { name: "Sign out", exact: true }).click();
   await supplier
@@ -310,7 +535,7 @@ try {
     "Connected pages must not raise runtime errors",
   );
   console.log(
-    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, rejection/resubmission, shared catalog, sign-out",
+    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, rejection/resubmission, shared photos, editable variants, stock limits, sign-out",
   );
 } catch (error) {
   console.error("CONNECTED PORTAL FAILED", error.message);

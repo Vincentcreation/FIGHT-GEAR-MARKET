@@ -31,7 +31,9 @@ export function CartView() {
     return (
       <div className="empty-state">
         <h1>Cart is empty</h1>
-        <p>Add gloves, shorts, or wraps from the catalog to simulate an order.</p>
+        <p>
+          Add gloves, shorts, or wraps from the catalog to simulate an order.
+        </p>
         <Link href="/catalog" className="btn btn-primary">
           Browse catalog
         </Link>
@@ -97,25 +99,38 @@ export function CartView() {
                 <div>
                   <h2>{group.brandName}</h2>
                   <p className="muted">
-                    Items subtotal {formatUsd(group.subtotalUsd)} · Demo shipping
-                    $18.00
+                    Items subtotal {formatUsd(group.subtotalUsd)} · Demo
+                    shipping $18.00
                   </p>
                 </div>
                 <button
                   type="button"
                   className="btn btn-primary"
+                  disabled={group.items.some(
+                    (item) => item.quantity > item.stock || item.stock === 0,
+                  )}
                   onClick={() => checkoutBrand(group.brandId)}
                 >
                   Place simulated order
                 </button>
               </div>
+              {group.items.some((item) => item.quantity > item.stock) ? (
+                <p className="form-error" role="alert">
+                  Stock has changed. Reduce the quantity or remove unavailable
+                  items before ordering.
+                </p>
+              ) : null}
               <ul className="cart-lines">
                 {group.items.map((item) => (
                   <li key={`${item.productId}-${item.variantId}`}>
                     <div>
                       <p className="cart-lines__name">{item.productName}</p>
                       <p className="muted">
-                        {item.variantLabel} · {formatUsd(item.unitPriceUsd)} each
+                        {item.variantLabel} · {formatUsd(item.unitPriceUsd)}{" "}
+                        each ·{" "}
+                        {item.stock === 0
+                          ? "Out of stock"
+                          : `${item.stock} available`}
                       </p>
                     </div>
                     <div className="cart-lines__controls">
@@ -124,14 +139,22 @@ export function CartView() {
                         <input
                           type="number"
                           min={1}
+                          max={item.stock}
+                          step={1}
+                          disabled={item.stock === 0}
                           value={item.quantity}
-                          onChange={(event) =>
-                            updateQuantity(
+                          onChange={(event) => {
+                            const saved = updateQuantity(
                               item.productId,
                               item.variantId,
                               Number(event.target.value) || 1,
-                            )
-                          }
+                            );
+                            setError(
+                              saved
+                                ? null
+                                : "Choose a whole quantity within the available stock.",
+                            );
+                          }}
                         />
                       </label>
                       <p>{formatUsd(item.lineTotalUsd)}</p>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const db = new PGlite();
@@ -45,7 +45,7 @@ async function denied(operation, name) {
 }
 
 try {
-  // Only the Supabase auth identity surface is stubbed; policies and triggers run in PostgreSQL.
+  // Auth identity and Storage tables are fixtures; actual policies, constraints and triggers run in PostgreSQL.
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -57,16 +57,19 @@ try {
     grant usage on schema public, auth to anon, authenticated, service_role;
     grant execute on function auth.uid() to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated;
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (bucket_id text references storage.buckets(id), name text, primary key (bucket_id, name));
+    alter table storage.buckets enable row level security;
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to anon, authenticated;
+    grant select, insert, update, delete on storage.objects to anon, authenticated;
   `);
-  await db.exec(
-    await readFile(
-      new URL(
-        "../supabase/migrations/20261220174352_supplier_accounts.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
+  const migrations = new URL("../supabase/migrations/", import.meta.url);
+  for (const name of (await readdir(migrations))
+    .filter((file) => file.endsWith(".sql"))
+    .sort())
+    await db.exec(await readFile(new URL(name, migrations), "utf8"));
   for (const id of Object.values(users))
     await db.query("insert into auth.users values ($1)", [id]);
   await db.query(
@@ -286,15 +289,14 @@ try {
       .length === 0,
     "Published review remains private to its brand",
   );
-  ok(
-    (
-      await supplier(() =>
+  await denied(
+    () =>
+      supplier(() =>
         db.query(
-          "update marketplace_listings set name = 'edit after approval' returning id",
+          "update marketplace_listings set name = 'edit after approval' where id = 'test-gloves'",
         ),
-      )
-    ).rows.length === 0,
-    "Published listing is locked",
+      ),
+    "editing published content",
   );
   await denied(
     () =>
@@ -304,6 +306,280 @@ try {
         ),
       ),
     "replaying a review",
+  );
+
+  await denied(
+    () =>
+      supplier(() =>
+        insert(
+          "array-variant",
+          "brand-nak-muay-forge",
+          '[ ["id", "label", "sku", "priceUsd", "stock"] ]',
+        ),
+      ),
+    "array masquerading as variant object",
+  );
+
+  // Published inventory changes cannot bypass review for other product fields.
+  result = await supplier(() =>
+    db.query(
+      "update marketplace_listings set variants = jsonb_set(variants, '{0,stock}', '0') where id = 'test-gloves' and revision = 6 returning *",
+    ),
+  );
+  ok(
+    result.rows[0].revision === 7 && result.rows[0].variants[0].stock === 0,
+    "Supplier can mark a published variant out of stock",
+  );
+  ok(
+    (
+      await anon(() =>
+        db.query(
+          "select variants from marketplace_listings where id = 'test-gloves'",
+        ),
+      )
+    ).rows[0].variants[0].stock === 0,
+    "Public stock reflects the supplier update",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        db.exec(
+          "update marketplace_listings set variants = jsonb_set(variants, '{0,priceUsd}', '1') where id = 'test-gloves'",
+        ),
+      ),
+    "changing a published price",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        db.exec(
+          "update marketplace_listings set variants = jsonb_set(variants, '{0,sku}', '\"new-sku\"') where id = 'test-gloves'",
+        ),
+      ),
+    "changing a published SKU",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        db.exec(
+          "update marketplace_listings set variants = variants || variants where id = 'test-gloves'",
+        ),
+      ),
+    "adding variants after publication",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        db.exec(
+          "update marketplace_listings set variants = jsonb_set(variants, '{0,stock}', '-1') where id = 'test-gloves'",
+        ),
+      ),
+    "negative stock",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        db.exec(
+          "update marketplace_listings set variants = jsonb_set(variants, '{0,stock}', '0.5') where id = 'test-gloves'",
+        ),
+      ),
+    "fractional published stock",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query(
+          "update marketplace_listings set variants = jsonb_set(variants, '{0,stock}', '2') where id = 'test-gloves' and revision = 6 returning id",
+        ),
+      )
+    ).rows.length === 0,
+    "Stale stock edit cannot overwrite current stock",
+  );
+  ok(
+    (
+      await other(() =>
+        db.query(
+          "update marketplace_listings set variants = jsonb_set(variants, '{0,stock}', '2') where id = 'test-gloves' returning id",
+        ),
+      )
+    ).rows.length === 0,
+    "Other supplier cannot change published stock",
+  );
+
+  // The private bucket exposes only photos referenced by published listings.
+  await supplier(() => insert("media-gloves", "brand-nak-muay-forge"));
+  const path =
+    "brand-nak-muay-forge/media-gloves/00000000-0000-4000-8000-000000000001.webp";
+  const extraPath = path.replace("000000000001.webp", "000000000002.webp");
+  const photo = { path, alt: "Test gloves" };
+  const upload = (name, bucket = "fgm-product-photos") =>
+    db.query(
+      "insert into storage.objects (bucket_id, name) values ($1, $2) returning name",
+      [bucket, name],
+    );
+  const readPhotos = () => db.query("select name from storage.objects");
+  const removePhoto = (name) =>
+    db.query("delete from storage.objects where name = $1 returning name", [
+      name,
+    ]);
+  await supplier(() => upload(path));
+  await supplier(() => upload(extraPath));
+  ok(
+    (await supplier(readPhotos)).rows.length === 2,
+    "Supplier can read their draft photos",
+  );
+  ok(
+    (await admin(readPhotos)).rows.length === 2,
+    "Admin can inspect draft photos",
+  );
+  ok(
+    (await anon(readPhotos)).rows.length === 0,
+    "Draft photos are hidden from anonymous visitors",
+  );
+  ok(
+    (await other(readPhotos)).rows.length === 0,
+    "Draft photos are hidden from other brands",
+  );
+  await denied(() => anon(() => upload(path)), "anonymous upload");
+  await denied(
+    () => other(() => upload(path)),
+    "uploading to another brand's folder",
+  );
+  await denied(
+    () => supplier(() => upload(path.replace(".webp", ".svg"))),
+    "non-WebP object path",
+  );
+  await denied(
+    () => supplier(() => upload(path + "/extra")),
+    "nested object path",
+  );
+  const setImages = (images) =>
+    db.query(
+      "update marketplace_listings set images = $1::jsonb where id = 'media-gloves' returning *",
+      [JSON.stringify(images)],
+    );
+  await denied(
+    () =>
+      supplier(() =>
+        setImages([
+          {
+            ...photo,
+            path: path.replace("brand-nak-muay-forge", "brand-siam-strike"),
+          },
+        ]),
+      ),
+    "cross-brand photo reference",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        setImages([{ ...photo, path: "https://external.test/photo.webp" }]),
+      ),
+    "external photo URL in listing",
+  );
+  await denied(
+    () => supplier(() => setImages([photo, photo])),
+    "duplicate photo reference",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        setImages(
+          Array.from({ length: 7 }, (_, index) => ({
+            ...photo,
+            path: path.replace("000000000001.webp", `00000000000${index}.webp`),
+          })),
+        ),
+      ),
+    "more than six photos",
+  );
+  await denied(
+    () => supplier(() => setImages([["path", "alt"]])),
+    "array masquerading as photo object",
+  );
+  await supplier(() => setImages([photo]));
+  ok(
+    (await supplier(() => removePhoto(path))).rows.length === 0,
+    "Attached draft photo cannot be deleted",
+  );
+  await supplier(() => setImages([]));
+  ok(
+    (await supplier(() => removePhoto(path))).rows.length === 1,
+    "Detached draft photo can be cleaned up",
+  );
+  await supplier(() => upload(path));
+  await supplier(() => setImages([photo]));
+  const submitted = await supplier(() =>
+    db.query(
+      "update marketplace_listings set status = 'pending_review' where id = 'media-gloves' returning revision",
+    ),
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        upload(path.replace("000000000001.webp", "000000000003.webp")),
+      ),
+    "upload during review",
+  );
+  await admin(() =>
+    db.query(
+      "select * from review_marketplace_listing('media-gloves', $1, 'published', '')",
+      [submitted.rows[0].revision],
+    ),
+  );
+  ok(
+    (await anon(readPhotos)).rows.length === 1,
+    "Only the attached published photo is public",
+  );
+  ok(
+    (await other(readPhotos)).rows.length === 1,
+    "Other brand can see the published photo only",
+  );
+  ok(
+    (await as("authenticated", users.unassigned, readPhotos)).rows.length === 1,
+    "Unassigned account sees only published photos",
+  );
+  ok(
+    (await supplier(() => removePhoto(path))).rows.length === 0,
+    "Published photo cannot be deleted",
+  );
+  ok(
+    (await other(() => removePhoto(path))).rows.length === 0,
+    "Other brand cannot delete a published photo",
+  );
+  ok(
+    (await supplier(() => removePhoto(extraPath))).rows.length === 1,
+    "Unreferenced private upload can be cleaned up",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        db.exec(
+          "update marketplace_listings set images = '[]' where id = 'media-gloves'",
+        ),
+      ),
+    "changing photos after publication",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query(
+          "update storage.objects set name = 'overwritten' returning name",
+        ),
+      )
+    ).rows.length === 0,
+    "Object overwrites are not granted by any marketplace policy",
+  );
+  const bucket = (
+    await db.query(
+      "select * from storage.buckets where id = 'fgm-product-photos'",
+    )
+  ).rows[0];
+  ok(
+    bucket.public === false &&
+      Number(bucket.file_size_limit) === 2097152 &&
+      bucket.allowed_mime_types[0] === "image/webp",
+    "Bucket requires private WebP photos up to 2 MB",
   );
 
   const permissions = await db.query(`select

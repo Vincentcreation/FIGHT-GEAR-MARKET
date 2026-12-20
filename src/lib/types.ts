@@ -18,6 +18,11 @@ export type Variant = {
   stock: number;
 };
 
+export type ProductImage = {
+  path: string;
+  alt: string;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -29,6 +34,7 @@ export type Product = {
   variantKind: "weight" | "size" | "length";
   variants: Variant[];
   color: string;
+  images?: ProductImage[];
 };
 
 export type CartItem = {

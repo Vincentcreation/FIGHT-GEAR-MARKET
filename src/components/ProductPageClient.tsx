@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { ProductGallery } from "./ProductGallery";
 import { AddToCartForm } from "@/components/AddToCartForm";
 import {
   getBrandById,
@@ -36,11 +36,7 @@ export function ProductPageClient({ slug }: { slug: string }) {
 
   return (
     <div className="product-layout">
-      <div
-        className="product-hero-swatch"
-        style={{ "--swatch": product.color } as CSSProperties}
-        aria-hidden
-      />
+      <ProductGallery product={product} />
       <div>
         <header className="page-intro">
           <p className="eyebrow">{CATEGORY_LABELS[product.category]}</p>

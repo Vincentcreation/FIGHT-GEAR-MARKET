@@ -10,6 +10,19 @@ import {
 } from "react";
 import { products as seedProducts } from "@/data/catalog";
 import {
+  deleteDemoPhoto,
+  MAX_PHOTOS,
+  prepareProductPhoto,
+  storeDemoPhoto,
+} from "@/lib/product-images";
+import {
+  ProductInputError,
+  validateImages,
+  validateStockChange,
+  validateVariants,
+} from "@/lib/product-validation";
+import type { Variant } from "@/lib/types";
+import {
   canManageListing,
   defaultVariantKind,
   defaultVariants,
@@ -60,6 +73,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<PortalAccount | null>(null);
   const [listings, setListings] = useState<PortalListing[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const latestListings = useRef<PortalListing[]>([]);
 
   const storeListing = useCallback((listing: PortalListing) => {
@@ -98,9 +112,13 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     const next =
       PORTAL_ACCOUNTS.find((entry) => entry.id === accountId) ?? null;
     setAccount(next);
+    setError(null);
   }, []);
 
-  const signOut = useCallback(() => setAccount(null), []);
+  const signOut = useCallback(() => {
+    setAccount(null);
+    setError(null);
+  }, []);
 
   const createDraft = useCallback(
     async (input: DraftInput) => {
@@ -122,6 +140,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
         variantKind,
         variants: defaultVariants(variantKind),
         color: input.color || "#9A1C23",
+        images: [],
         status: "draft",
         createdAt: now,
         updatedAt: now,
@@ -155,11 +174,94 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
             : current.variants),
         updatedAt: new Date().toISOString(),
       };
+      try {
+        validateVariants(updated.variants);
+        validateImages(updated.id, updated.brandId, updated.images ?? []);
+        setError(null);
+      } catch (error) {
+        setError(
+          error instanceof ProductInputError
+            ? error.message
+            : "Could not save this draft.",
+        );
+        return null;
+      }
       storeListing(updated);
       return updated;
     },
     [account, storeListing],
   );
+
+  async function addPhoto(id: string, file: File) {
+    const current = latestListings.current.find((listing) => listing.id === id);
+    if (
+      !current ||
+      !canManageListing(account, current) ||
+      !["draft", "rejected"].includes(current.status)
+    )
+      return null;
+    setError(null);
+    let path: string | undefined;
+    try {
+      if ((current.images?.length ?? 0) >= MAX_PHOTOS)
+        throw new ProductInputError("A listing can have up to six photos.");
+      const photo = await prepareProductPhoto(file);
+      path = `${current.brandId}/${current.id}/${crypto.randomUUID()}.webp`;
+      await storeDemoPhoto(path, photo);
+      const updated = await updateDraft(id, {
+        images: [...(current.images ?? []), { path, alt: current.name }],
+      });
+      if (!updated) await deleteDemoPhoto(path);
+      return updated;
+    } catch (error) {
+      if (path) await deleteDemoPhoto(path).catch(() => {});
+      setError(
+        error instanceof ProductInputError
+          ? error.message
+          : "Could not save this photo.",
+      );
+      return null;
+    }
+  }
+
+  async function removePhoto(id: string, path: string) {
+    const current = latestListings.current.find((listing) => listing.id === id);
+    if (!current?.images?.some((image) => image.path === path)) return null;
+    const updated = await updateDraft(id, {
+      images: current.images.filter((image) => image.path !== path),
+    });
+    if (updated) await deleteDemoPhoto(path).catch(() => {});
+    return updated;
+  }
+
+  async function updateStock(id: string, variants: Variant[]) {
+    const current = latestListings.current.find((listing) => listing.id === id);
+    if (
+      !current ||
+      current.status !== "published" ||
+      account?.role !== "supplier" ||
+      account.brandId !== current.brandId
+    )
+      return null;
+    try {
+      validateStockChange(current.variants, variants);
+      const updated = {
+        ...current,
+        variants,
+        updatedAt: new Date().toISOString(),
+      };
+      setError(null);
+      storeListing(updated);
+      return updated;
+    } catch (error) {
+      setError(
+        error instanceof ProductInputError
+          ? error.message
+          : "Could not save stock.",
+      );
+      return null;
+    }
+  }
 
   const submitForReview = useCallback(
     async (id: string) => {
@@ -249,9 +351,14 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const value: PortalContextValue = {
     mode: "demo",
     signedIn: account !== null,
-    error: null,
+    error,
     signInWithPassword: async () => false,
-    refresh: () => {},
+    refresh: () => {
+      const saved = readJson<PortalListing[]>(LISTINGS_KEY, []);
+      latestListings.current = saved;
+      setListings(saved);
+      setError(null);
+    },
 
     hydrated,
     account,
@@ -262,6 +369,9 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     signOut,
     createDraft,
     updateDraft,
+    addPhoto,
+    removePhoto,
+    updateStock,
     submitForReview,
     reviewListing,
     getListing,

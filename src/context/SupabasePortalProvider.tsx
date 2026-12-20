@@ -10,15 +10,19 @@ import {
 import { usePathname } from "next/navigation";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import {
+  addListingPhoto,
   insertDraft,
   readPortal,
+  removeListingPhoto,
   reviewDraft,
   saveDraft,
+  saveStock,
   submitDraft,
   type PortalSnapshot,
 } from "@/lib/supabase/portal";
 import { PortalContext, type PortalContextValue } from "./portal-context";
 import type { PortalListing } from "@/lib/portal";
+import { ProductInputError } from "@/lib/product-validation";
 
 const emptySnapshot: PortalSnapshot = {
   account: null,
@@ -132,10 +136,12 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
       latest.current = { ...latest.current, listings, products };
       setSnapshot(latest.current);
       return result;
-    } catch {
+    } catch (error) {
       if (mounted.current && owner === userId.current) {
         setError(
-          "Could not save this change. Refresh the listing and check its status before trying again.",
+          error instanceof ProductInputError
+            ? error.message
+            : "Could not save this change. Refresh the listing and check its status before trying again.",
         );
       }
       return null;
@@ -200,6 +206,36 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
         );
         if (!current) throw new Error("Listing unavailable.");
         return saveDraft(getBrowserSupabase(), current, patch);
+      }),
+    addPhoto: (id, file) =>
+      mutate(() => {
+        const current = latest.current.listings.find(
+          (listing) => listing.id === id,
+        );
+        if (!current || !["draft", "rejected"].includes(current.status))
+          throw new ProductInputError(
+            "Photos can be changed in drafts and rejected listings.",
+          );
+        return addListingPhoto(getBrowserSupabase(), current, file);
+      }),
+    removePhoto: (id, path) =>
+      mutate(() => {
+        const current = latest.current.listings.find(
+          (listing) => listing.id === id,
+        );
+        if (!current || !["draft", "rejected"].includes(current.status))
+          throw new ProductInputError(
+            "Photos can be changed in drafts and rejected listings.",
+          );
+        return removeListingPhoto(getBrowserSupabase(), current, path);
+      }),
+    updateStock: (id, variants) =>
+      mutate(() => {
+        const current = latest.current.listings.find(
+          (listing) => listing.id === id,
+        );
+        if (!current) throw new Error("Listing unavailable.");
+        return saveStock(getBrowserSupabase(), current, variants);
       }),
     submitForReview: (id) =>
       mutate(() => {

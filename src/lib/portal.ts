@@ -3,7 +3,11 @@ import type { Brand, Category, Product, Variant } from "@/lib/types";
 
 export type PortalRole = "admin" | "supplier";
 
-export type ListingStatus = "draft" | "pending_review" | "published" | "rejected";
+export type ListingStatus =
+  | "draft"
+  | "pending_review"
+  | "published"
+  | "rejected";
 
 export type PortalAccount = {
   id: string;
@@ -50,7 +54,9 @@ export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
   rejected: "Rejected",
 };
 
-export function getAccountBrand(account: PortalAccount | null): Brand | undefined {
+export function getAccountBrand(
+  account: PortalAccount | null,
+): Brand | undefined {
   if (!account?.brandId) return undefined;
   return brands.find((brand) => brand.id === account.brandId);
 }
@@ -82,9 +88,27 @@ export function defaultVariantKind(category: Category): Product["variantKind"] {
 export function defaultVariants(kind: Product["variantKind"]): Variant[] {
   if (kind === "weight") {
     return [
-      { id: "v-new-12", label: "12 oz", sku: "NEW-12", priceUsd: 80, stock: 10 },
-      { id: "v-new-14", label: "14 oz", sku: "NEW-14", priceUsd: 84, stock: 10 },
-      { id: "v-new-16", label: "16 oz", sku: "NEW-16", priceUsd: 88, stock: 10 },
+      {
+        id: "v-new-12",
+        label: "12 oz",
+        sku: "NEW-12",
+        priceUsd: 80,
+        stock: 10,
+      },
+      {
+        id: "v-new-14",
+        label: "14 oz",
+        sku: "NEW-14",
+        priceUsd: 84,
+        stock: 10,
+      },
+      {
+        id: "v-new-16",
+        label: "16 oz",
+        sku: "NEW-16",
+        priceUsd: 88,
+        stock: 10,
+      },
     ];
   }
   if (kind === "size") {
@@ -112,5 +136,6 @@ export function listingToProduct(listing: PortalListing): Product {
     variantKind: listing.variantKind,
     variants: listing.variants,
     color: listing.color,
+    images: listing.images ?? [],
   };
 }

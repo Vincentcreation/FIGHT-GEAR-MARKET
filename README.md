@@ -73,7 +73,7 @@ Expected rules:
 
 ## Supplier portal (first path)
 
-Local demo accounts (no Supabase yet):
+Local demo accounts (default mode):
 
 1. Open `/portal` and sign in as **Nak Muay Forge supplier**.
 2. Create a product draft, then **Submit for review**.
@@ -93,7 +93,7 @@ This repository is independent of ELEVATEFITNESS. Étape 1 storefront is local/d
 ## Connected supplier portal
 
 The default mode still uses the browser demo accounts. To prepare a dedicated
-Supabase project later, apply the migration in `supabase/migrations`, then copy
+Supabase project later, apply the migrations in `supabase/migrations` in filename order, then copy
 `.env.example` to `.env.local` and set:
 
 ```dotenv
@@ -124,19 +124,52 @@ tables and access policies. Listing revisions prevent stale edits from
 overwriting a newer version, and a review decision and its comment are committed
 together.
 
-Orders, checkout, and shipping remain simulated in both modes. Product photos,
-editable inventory, supplier invitations, and actual payments are later steps.
+Orders, checkout, and shipping remain simulated in both modes. Inventory is not
+reserved or decremented by simulated orders; checkout only checks the stock loaded
+in the browser. Supplier invitations, server-authoritative inventory reservations
+and actual payments are later steps.
 The initial brand records are the same three fictional pilot brands as the demo.
+
+### Product photos, variants and inventory
+
+In a draft or rejected listing, suppliers can add/remove variants and edit their
+labels, SKUs, USD prices and stock. Each listing needs at least one variant.
+Prices allow two decimal places and stock must be a nonnegative whole number.
+Pending listings are locked. After approval, only stock can change; the database
+also rejects changes to prices, variant identities, photos or other reviewed content.
+
+Upload up to six JPEG, PNG or WebP photos per listing, with a 12 MB source limit.
+The browser converts them to WebP, reduces the longest edge to 1600 pixels and
+rejects processed files over 2 MB. The first photo is the catalog cover; suppliers
+can choose another cover or remove photos before review. Product pages include a
+gallery and the review queue shows photos and every variant.
+
+Demo mode stores photo blobs in IndexedDB and listing metadata in localStorage.
+Both stay in the same browser. Clearing site data removes the demo content.
+Connected mode uses the private `fgm-product-photos` bucket created by the second
+migration. Draft photos are limited to their supplier and admins. Visitors can
+request five-minute signed links only for photos attached to published listings.
+Previously issued links remain usable until they expire. New uploads use unique
+paths; attached objects cannot be overwritten or deleted by marketplace policies.
+Photo removal detaches metadata before cleanup. Failed cleanup can leave private,
+unreferenced uploads; operational cleanup is still needed before launch.
+
+Products without photos, including the fictional seed catalog, keep placeholders.
+Out-of-stock variants cannot be added to the cart, cumulative cart quantities
+cannot exceed loaded stock, and a stock reduction blocks a stale cart order.
+These browser checks support the demo; they do not reserve stock between shoppers.
+No hosted project, bucket or database has been created or modified for this step.
 
 ### Local verification
 
-`npm run verify:supplier-database` executes the migration and checks its
+`npm run verify:supplier-database` executes all migrations and checks their
 permissions and transitions in an isolated PGlite PostgreSQL instance. It requires
-no hosted project. Its Auth identity function is a test fixture.
+no hosted project. Its Auth identity function and Storage tables are test fixtures.
+The tests execute real PostgreSQL policies and triggers, not the hosted Storage service.
 
 `npm run verify:connected-portal` exercises the connected UI in independent
 supplier, admin, and anonymous shopper browser contexts. Its Supabase HTTP
-responses are test doubles, so it does not verify a hosted Auth service. To run
+responses are test doubles, so it does not verify hosted Auth or Storage services. To run
 it, build and start an isolated local instance with these test values:
 
 ```dotenv

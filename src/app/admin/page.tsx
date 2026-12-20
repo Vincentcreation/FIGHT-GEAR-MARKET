@@ -6,6 +6,7 @@ import { getBrandById } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 import { LISTING_STATUS_LABELS } from "@/lib/portal";
 import { formatUsd } from "@/lib/money";
+import { ProductPhoto } from "@/components/ProductPhoto";
 
 function AdminReviewBoard() {
   const { pendingReviews, listings, reviewListing, signOut } = usePortal();
@@ -16,9 +17,9 @@ function AdminReviewBoard() {
         <p className="eyebrow">Admin review</p>
         <h1>Publication queue</h1>
         <p>
-          Approve a pending supplier draft to publish it into the public catalog.
-          Rejected listings return to the brand as editable drafts after they copy
-          feedback.
+          Approve a pending supplier draft to publish it into the public
+          catalog. Rejected listings return to the brand as editable drafts
+          after they copy feedback.
         </p>
       </header>
 
@@ -52,16 +53,41 @@ function AdminReviewBoard() {
                   <div>
                     <p className="cart-lines__name">{listing.name}</p>
                     <p className="muted">
-                      {brand?.name ?? listing.brandId} · {listing.category} · from{" "}
-                      {formatUsd(fromPrice)}
+                      {brand?.name ?? listing.brandId} · {listing.category} ·
+                      from {formatUsd(fromPrice)}
                     </p>
+                    <details className="review-details">
+                      <summary>Review product details</summary>
+                      <p>{listing.summary}</p>
+                      <p>{listing.description}</p>
+                      <div className="photo-editor">
+                        {(listing.images ?? []).map((image) => (
+                          <ProductPhoto
+                            key={image.path}
+                            image={image}
+                            name={listing.name}
+                            color={listing.color}
+                          />
+                        ))}
+                      </div>
+                      {listing.variants.map((variant) => (
+                        <p key={variant.id}>
+                          {variant.label} · SKU {variant.sku} ·{" "}
+                          {formatUsd(variant.priceUsd)} · Stock {variant.stock}
+                        </p>
+                      ))}
+                    </details>
                   </div>
                   <div className="action-row">
                     <button
                       type="button"
                       className="btn btn-primary"
                       onClick={() =>
-                        reviewListing(listing.id, "published", "Approved for catalog.")
+                        reviewListing(
+                          listing.id,
+                          "published",
+                          "Approved for catalog.",
+                        )
                       }
                     >
                       Approve
@@ -92,7 +118,9 @@ function AdminReviewBoard() {
           <h2>All supplier listings</h2>
         </div>
         {listings.length === 0 ? (
-          <p className="muted">No supplier-created listings in this browser yet.</p>
+          <p className="muted">
+            No supplier-created listings in this browser yet.
+          </p>
         ) : (
           <ul className="listing-table">
             {listings.map((listing) => {

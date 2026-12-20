@@ -2,14 +2,14 @@
 
 import { createContext } from "react";
 import type { PortalAccount, PortalListing } from "@/lib/portal";
-import type { Product } from "@/lib/types";
+import type { Product, Variant } from "@/lib/types";
 
 export type DraftInput = Pick<
   PortalListing,
   "name" | "summary" | "description" | "category" | "color"
 >;
 export type DraftPatch = Partial<
-  DraftInput & Pick<PortalListing, "variants" | "variantKind">
+  DraftInput & Pick<PortalListing, "variants" | "variantKind" | "images">
 >;
 
 export type PortalContextValue = {
@@ -27,6 +27,12 @@ export type PortalContextValue = {
   refresh: () => void | Promise<void>;
   createDraft: (input: DraftInput) => Promise<PortalListing | null>;
   updateDraft: (id: string, patch: DraftPatch) => Promise<PortalListing | null>;
+  addPhoto: (id: string, file: File) => Promise<PortalListing | null>;
+  removePhoto: (id: string, path: string) => Promise<PortalListing | null>;
+  updateStock: (
+    id: string,
+    variants: Variant[],
+  ) => Promise<PortalListing | null>;
   submitForReview: (id: string) => Promise<PortalListing | null>;
   reviewListing: (
     id: string,

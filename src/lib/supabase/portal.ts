@@ -9,6 +9,17 @@ import {
 } from "@/lib/portal";
 import type { DraftInput, DraftPatch } from "@/context/portal-context";
 import type { Product } from "@/lib/types";
+import {
+  PHOTO_BUCKET,
+  MAX_PHOTOS,
+  prepareProductPhoto,
+} from "@/lib/product-images";
+import {
+  ProductInputError,
+  validateImages,
+  validateStockChange,
+  validateVariants,
+} from "@/lib/product-validation";
 
 type ListingRow = {
   id: string;
@@ -21,6 +32,7 @@ type ListingRow = {
   color: string;
   variant_kind: Product["variantKind"];
   variants: Product["variants"];
+  images?: Product["images"];
   status: PortalListing["status"];
   revision: number;
   created_at: string;
@@ -47,6 +59,7 @@ function toListing(row: ListingRow, note?: string): PortalListing {
     color: row.color,
     variantKind: row.variant_kind,
     variants: row.variants,
+    images: row.images ?? [],
     status: row.status,
     revision: row.revision,
     createdAt: row.created_at,
@@ -142,6 +155,14 @@ export async function saveDraft(
 ): Promise<PortalListing> {
   const category = patch.category ?? current.category;
   const variantKind = patch.variantKind ?? defaultVariantKind(category);
+  const variants =
+    patch.variants ??
+    (category !== current.category
+      ? defaultVariants(variantKind)
+      : current.variants);
+  const images = patch.images ?? current.images ?? [];
+  validateVariants(variants);
+  validateImages(current.id, current.brandId, images);
   const { data, error } = await client
     .from("marketplace_listings")
     .update({
@@ -151,11 +172,8 @@ export async function saveDraft(
       category,
       color: patch.color ?? current.color,
       variant_kind: variantKind,
-      variants:
-        patch.variants ??
-        (category !== current.category
-          ? defaultVariants(variantKind)
-          : current.variants),
+      variants,
+      images,
     })
     .eq("id", current.id)
     .eq("revision", current.revision)
@@ -166,6 +184,72 @@ export async function saveDraft(
     throw new Error(
       "This listing has changed. Refresh it before saving again.",
     );
+  return toListing(data, current.reviewNote);
+}
+
+export async function addListingPhoto(
+  client: SupabaseClient,
+  current: PortalListing,
+  file: File,
+) {
+  if ((current.images?.length ?? 0) >= MAX_PHOTOS)
+    throw new ProductInputError("A listing can have up to six photos.");
+  const blob = await prepareProductPhoto(file);
+  const path = `${current.brandId}/${current.id}/${crypto.randomUUID()}.webp`;
+  const bucket = client.storage.from(PHOTO_BUCKET);
+  const upload = await bucket.upload(path, blob, {
+    contentType: "image/webp",
+    upsert: false,
+  });
+  if (upload.error) throw upload.error;
+  try {
+    return await saveDraft(client, current, {
+      images: [...(current.images ?? []), { path, alt: current.name }],
+    });
+  } catch (error) {
+    // A failed/stale attachment leaves no reference; deletion is allowed by storage RLS.
+    await bucket.remove([path]).catch(() => {});
+    throw error;
+  }
+}
+
+export async function removeListingPhoto(
+  client: SupabaseClient,
+  current: PortalListing,
+  path: string,
+) {
+  if (!current.images?.some((image) => image.path === path))
+    throw new ProductInputError(
+      "This photo is no longer attached to the listing.",
+    );
+  const updated = await saveDraft(client, current, {
+    images: current.images.filter((image) => image.path !== path),
+  });
+  // Detach first. A cleanup failure leaves an unlisted, private object, never a broken reference.
+  await client.storage
+    .from(PHOTO_BUCKET)
+    .remove([path])
+    .catch(() => {});
+  return updated;
+}
+
+export async function saveStock(
+  client: SupabaseClient,
+  current: PortalListing,
+  variants: Product["variants"],
+) {
+  if (current.status !== "published")
+    throw new ProductInputError("Stock updates require a published listing.");
+  validateStockChange(current.variants, variants);
+  const { data, error } = await client
+    .from("marketplace_listings")
+    .update({ variants })
+    .eq("id", current.id)
+    .eq("revision", current.revision)
+    .select()
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Listing changed; refresh before saving stock.");
   return toListing(data, current.reviewNote);
 }
 
