@@ -1849,3 +1849,102 @@ button:disabled {
 .import-result li + li {
   margin-top: 0.5rem;
 }
+
+/* Private delivery quote and demo fulfilment workspace. */
+.delivery-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.delivery-grid > *,
+.delivery-grid .portal-form {
+  min-width: 0;
+}
+.delivery-note {
+  margin-top: 1.5rem;
+}
+.delivery-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.delivery-list > li {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.delivery-list h2 {
+  margin: 0.3rem 0;
+}
+.delivery-items {
+  padding: 0;
+  list-style: none;
+}
+.delivery-items > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.delivery-items > li > strong {
+  white-space: nowrap;
+}
+.delivery-history {
+  padding-left: 1.4rem;
+}
+.delivery-history li {
+  padding: 0.5rem 0;
+}
+.delivery-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.delivery-confirm {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.delivery-decline {
+  margin-top: 1.5rem;
+}
+.delivery-decline summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.delivery-copy,
+.delivery-tracking {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.delivery-tracking {
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+@media (max-width: 760px) {
+  .delivery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .delivery-list > li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .brand-cart__head > .action-row {
+    width: 100%;
+  }
+  .delivery-items > li {
+    gap: 0.5rem;
+  }
+}

@@ -69,6 +69,8 @@ const brands = [
 ];
 const applications = [];
 const listings = [];
+const deliveries = [];
+let deliveryFault = null;
 let importFault = null;
 let importRequests = 0;
 const notes = new Map();
@@ -107,11 +109,17 @@ async function api(route) {
   if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
   if (url.pathname === "/auth/v1/signup") {
     const body = request.postDataJSON();
-    assert.equal(url.searchParams.get("redirect_to"), base + "/sell");
+    const buyerSignup = body.email === "new-buyer@example.test";
+    assert.equal(
+      url.searchParams.get("redirect_to"),
+      base + (buyerSignup ? "/account" : "/sell"),
+    );
     assert.equal(body.password, "test-only-password");
     assert(!body.data?.role, "Sign-up must not assign a marketplace role");
     const created = {
-      user_id: "00000000-0000-4000-8000-000000000005",
+      user_id: buyerSignup
+        ? "00000000-0000-4000-8000-000000000006"
+        : "00000000-0000-4000-8000-000000000005",
       role: null,
       name: "New applicant",
       brand_id: null,
@@ -224,6 +232,147 @@ async function api(route) {
     request.headers().accept?.includes("vnd.pgrst.object")
       ? reply(row)
       : reply(row ? [row] : []);
+  if (url.pathname === "/rest/v1/marketplace_delivery_requests") {
+    assert(account, "Delivery requests require Auth");
+    assert.equal(method, "GET");
+    return reply(
+      deliveries.filter(
+        (row) =>
+          row.buyer_id === account.user_id ||
+          account.role === "admin" ||
+          (account.role === "supplier" && account.brand_id === row.brand_id),
+      ),
+    );
+  }
+  if (url.pathname === "/rest/v1/rpc/create_delivery_request") {
+    assert(account);
+    assert.equal(method, "POST");
+    const body = request.postDataJSON();
+    if (deliveries.some((row) => row.id === body.p_id))
+      return reply({ code: "23505", message: "Request exists" }, 409);
+    const items = body.p_items.map((line) => {
+      const listing = listings.find(
+        (row) =>
+          row.id === line.productId &&
+          row.brand_id === body.p_brand_id &&
+          row.status === "published",
+      );
+      assert(listing);
+      const variant = listing.variants.find((row) => row.id === line.variantId);
+      assert(variant && variant.stock >= line.quantity);
+      return {
+        productId: listing.id,
+        variantId: variant.id,
+        quantity: line.quantity,
+        productName: listing.name,
+        variantLabel: variant.label,
+        sku: variant.sku,
+        unitPriceUsd: variant.priceUsd,
+        lineTotalUsd: Math.round(variant.priceUsd * line.quantity * 100) / 100,
+      };
+    });
+    const at = new Date().toISOString();
+    const row = {
+      id: body.p_id,
+      buyer_id: account.user_id,
+      brand_id: body.p_brand_id,
+      buyer_name: body.p_buyer_name,
+      country: body.p_country,
+      city: body.p_city,
+      postal_code: body.p_postal_code,
+      items,
+      items_subtotal_usd: items.reduce(
+        (sum, line) => sum + line.lineTotalUsd,
+        0,
+      ),
+      commission_rate: body.p_commission_rate,
+      shipping_usd: null,
+      carrier: "",
+      eta_min_days: null,
+      eta_max_days: null,
+      valid_days: 0,
+      duties_note: "",
+      supplier_note: "",
+      expires_at: null,
+      tracking_carrier: "",
+      tracking_number: "",
+      status: "requested",
+      revision: 1,
+      created_at: at,
+      updated_at: at,
+      simulation: true,
+      history: [{ action: "request", status: "requested", actor: "buyer", at }],
+    };
+    deliveries.push(row);
+    return single(row);
+  }
+  if (url.pathname === "/rest/v1/rpc/advance_delivery_request") {
+    assert(account);
+    const body = request.postDataJSON();
+    const row = deliveries.find((row) => row.id === body.p_id);
+    assert(row);
+    if (row.revision !== body.p_revision)
+      return reply(
+        {
+          code: "P0001",
+          message: "This request changed. Refresh before trying again.",
+        },
+        400,
+      );
+    const data = body.p_data;
+    let actor = "buyer";
+    if (body.p_action === "quote") {
+      assert.equal(account.role, "supplier");
+      assert.equal(account.brand_id, row.brand_id);
+      assert(["requested", "quoted"].includes(row.status));
+      actor = "supplier";
+      Object.assign(row, {
+        shipping_usd: data.shippingUsd,
+        carrier: data.carrier,
+        eta_min_days: data.etaMinDays,
+        eta_max_days: data.etaMaxDays,
+        valid_days: data.validDays,
+        duties_note: data.dutiesNote,
+        supplier_note: data.note,
+        expires_at: new Date(
+          Date.now() + data.validDays * 86400000,
+        ).toISOString(),
+        status: "quoted",
+      });
+    } else if (body.p_action === "accept") {
+      assert.equal(account.user_id, row.buyer_id);
+      assert.equal(row.status, "quoted");
+      assert(Date.parse(row.expires_at) > Date.now());
+      row.status = "accepted";
+    } else if (body.p_action === "ship") {
+      assert.equal(account.role, "supplier");
+      assert.equal(account.brand_id, row.brand_id);
+      assert.equal(row.status, "accepted");
+      actor = "supplier";
+      Object.assign(row, {
+        tracking_carrier: data.carrier,
+        tracking_number: data.trackingNumber,
+        status: "shipped",
+      });
+    } else if (body.p_action === "receive") {
+      assert.equal(account.user_id, row.buyer_id);
+      assert.equal(row.status, "shipped");
+      row.status = "delivered";
+    } else throw new Error("Unexpected connected delivery test action");
+    row.revision++;
+    row.updated_at = new Date().toISOString();
+    row.history.push({
+      action: body.p_action,
+      status: row.status,
+      actor,
+      at: row.updated_at,
+    });
+    if (deliveryFault === "lost_accept" && body.p_action === "accept") {
+      deliveryFault = null;
+      return reply({ message: "Test lost acknowledgement" }, 503);
+    }
+    return single(row);
+  }
   if (url.pathname === "/rest/v1/marketplace_brands") return reply(brands);
   if (url.pathname === "/rest/v1/marketplace_supplier_applications") {
     if (method === "GET")
@@ -1024,13 +1173,187 @@ try {
     .getByRole("heading", { name: "Listing not found", exact: true })
     .waitFor();
 
+  // Buyer Auth has no marketplace role. The real client uses private delivery
+  // RPCs; PostgreSQL RLS and column grants are covered in the database suite.
+  const buyerPage = await pageFor(null, 375);
+  await buyerPage.goto(base + "/catalog?brand=" + createdBrand.slug, {
+    waitUntil: "networkidle",
+  });
+  await buyerPage
+    .getByRole("link", { name: "New brand training gi", exact: true })
+    .click();
+  await buyerPage.getByRole("button", { name: /^A2/ }).click();
+  await buyerPage.getByRole("button", { name: /Add to cart/ }).click();
+  await buyerPage.goto(base + "/cart", { waitUntil: "networkidle" });
+  await buyerPage
+    .getByRole("link", { name: "Request demo shipping quote", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("link", { name: "Continue to buyer account", exact: true })
+    .click();
+  await buyerPage.getByLabel("Email", { exact: true }).fill(accounts[3].email);
+  await buyerPage
+    .getByLabel("Password", { exact: true })
+    .fill("test-only-password");
+  await buyerPage
+    .getByRole("button", { name: "Sign in as buyer", exact: true })
+    .click();
+  await buyerPage.waitForURL("**/requests/new?**");
+  await buyerPage.getByLabel("Buyer name", { exact: true }).fill("Demo Buyer");
+  await buyerPage.getByLabel("Country", { exact: true }).fill("Canada");
+  await buyerPage.getByLabel("City", { exact: true }).fill("Toronto");
+  await buyerPage
+    .getByRole("button", { name: "Request demo shipping quote", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("status")
+    .filter({ hasText: "Awaiting supplier" })
+    .waitFor();
+  const requestPath = new URL(buyerPage.url()).pathname;
+  assert.equal(deliveries.length, 1);
+  assert.equal(deliveries[0].buyer_id, accounts[3].user_id);
+  assert.equal(accounts[3].role, null);
+  await isolatedSupplier.goto(base + requestPath, { waitUntil: "networkidle" });
+  await isolatedSupplier
+    .getByRole("heading", { name: "Request unavailable", exact: true })
+    .waitFor();
+  await admin.goto(base + requestPath, { waitUntil: "networkidle" });
+  assert.equal(
+    await admin
+      .getByRole("button", { name: "Save demo quote", exact: true })
+      .count(),
+    0,
+  );
+  assert.equal(
+    await admin
+      .getByRole("button", { name: "Accept demo quote", exact: true })
+      .count(),
+    0,
+  );
+  await applicant.goto(base + "/supplier/requests", {
+    waitUntil: "networkidle",
+  });
+  await applicant
+    .getByRole("link", { name: "View request", exact: true })
+    .click();
+  await applicant
+    .getByLabel("Shipping price (USD)", { exact: true })
+    .fill("32.50");
+  await applicant
+    .getByLabel("Carrier / service", { exact: true })
+    .fill("Demo Express");
+  await applicant
+    .getByLabel("Import charges / duties note", { exact: true })
+    .fill("Sample quote; duties excluded.");
+  await applicant
+    .getByRole("button", { name: "Save demo quote", exact: true })
+    .click();
+  await applicant
+    .getByRole("status")
+    .filter({ hasText: "Quote available" })
+    .waitFor();
+  await buyerPage.reload({ waitUntil: "networkidle" });
+  await buyerPage
+    .getByRole("button", { name: "Accept demo quote", exact: true })
+    .click();
+  deliveryFault = "lost_accept";
+  await buyerPage
+    .getByRole("button", { name: "Confirm demo action", exact: true })
+    .click();
+  await buyerPage.getByRole("alert").waitFor();
+  assert.equal(deliveries[0].status, "accepted");
+  assert.equal(
+    deliveries[0].revision,
+    3,
+    "Lost acknowledgement must not replay acceptance",
+  );
+  await buyerPage
+    .getByRole("button", { name: "Refresh requests", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("status")
+    .filter({ hasText: "Demo order confirmed" })
+    .waitFor();
+  assert.equal(
+    await buyerPage
+      .getByRole("button", { name: "Accept demo quote", exact: true })
+      .count(),
+    0,
+  );
+  assert.equal(deliveries.length, 1);
+  const gi = listings.find((row) => row.name === "New brand training gi");
+  assert.equal(
+    gi.variants[0].stock,
+    10,
+    "Quote acceptance does not deduct inventory",
+  );
+  await applicant.goto(base + requestPath, { waitUntil: "networkidle" });
+  await applicant
+    .getByLabel("Demo tracking reference", { exact: true })
+    .fill("FGM-DEMO-CONNECTED");
+  await applicant
+    .getByRole("button", { name: "Record demo shipment", exact: true })
+    .click();
+  await applicant
+    .getByRole("status")
+    .filter({ hasText: "Demo shipment recorded" })
+    .waitFor();
+  await buyerPage.reload({ waitUntil: "networkidle" });
+  await buyerPage
+    .getByRole("button", { name: "Mark demo order received", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("button", { name: "Confirm demo action", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("status")
+    .filter({ hasText: "Marked received" })
+    .waitFor();
+  assert.equal(await buyerPage.locator(".delivery-history li").count(), 5);
+  assert.equal(deliveries[0].simulation, true);
+  assert(
+    await buyerPage.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "Connected delivery detail fits mobile",
+  );
+  await buyerPage.goto(base + "/account", { waitUntil: "networkidle" });
+  await buyerPage
+    .getByRole("button", { name: "Sign out", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("button", { name: "New here? Create an account", exact: true })
+    .click();
+  await buyerPage
+    .getByLabel("Email", { exact: true })
+    .fill("new-buyer@example.test");
+  await buyerPage
+    .getByLabel("Password", { exact: true })
+    .fill("test-only-password");
+  await buyerPage
+    .getByRole("button", { name: "Create buyer account", exact: true })
+    .click();
+  await buyerPage
+    .getByRole("status")
+    .filter({ hasText: "Check your email" })
+    .waitFor();
+  await buyerPage.goto(base + "/requests", { waitUntil: "networkidle" });
+  await buyerPage
+    .getByRole("heading", { name: "Your private requests", exact: true })
+    .waitFor();
+  assert.equal(
+    await buyerPage.getByText("FGM-DEMO-CONNECTED", { exact: true }).count(),
+    0,
+    "Signing out clears private request views",
+  );
+
   assert.deepEqual(
     pageErrors,
     [],
     "Connected pages must not raise runtime errors",
   );
   console.log(
-    "CONNECTED PORTAL PASSED — independent supplier/admin/shopper browsers, photos, stock, onboarding, new brand checkout, CSV import, batch failure and safe retries",
+    "CONNECTED PORTAL PASSED — independent role contexts, photos, stock, onboarding, checkout, CSV failure/retries, buyer Auth, private quotes, lost acceptance acknowledgement, demo tracking and receipt",
   );
 } catch (error) {
   console.error("CONNECTED PORTAL FAILED", error.message);

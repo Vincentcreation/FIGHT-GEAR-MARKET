@@ -35,6 +35,9 @@ function AdminReviewBoard() {
         <Link href="/catalog" className="btn btn-secondary">
           Open catalog
         </Link>
+        <Link href="/admin/requests" className="btn btn-secondary">
+          Delivery oversight
+        </Link>
       </div>
 
       <LaunchPreparation />

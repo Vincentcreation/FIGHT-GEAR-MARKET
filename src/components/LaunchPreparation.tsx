@@ -12,6 +12,11 @@ const items = [
     "Test applications, admin approval, product review, photos and stock.",
   ],
   [
+    "Shipping workflow",
+    "Simulated",
+    "Test buyer requests, supplier quotes, expiry, demo acceptance and tracking in Delivery oversight.",
+  ],
+  [
     "Real supplier catalog",
     "Sample data",
     "Replace fictional brands and illustrations with authorized listings, size charts and confirmed stock.",

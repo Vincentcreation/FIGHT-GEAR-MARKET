@@ -22,6 +22,7 @@ import {
   validateVariants,
 } from "@/lib/product-validation";
 import type { Variant } from "@/lib/types";
+import { DEMO_BUYER } from "@/lib/delivery";
 import {
   assertImportConflicts,
   prepareImportedDrafts,
@@ -134,9 +135,11 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     setIdentity(
       savedAccountId === DEMO_APPLICANT.id
         ? DEMO_APPLICANT
-        : savedAccount
-          ? { id: savedAccount.id, email: savedAccount.id + "@example.test" }
-          : null,
+        : savedAccountId === DEMO_BUYER.id
+          ? DEMO_BUYER
+          : savedAccount
+            ? { id: savedAccount.id, email: savedAccount.id + "@example.test" }
+            : null,
     );
     latestListings.current = savedListings;
     setListings(savedListings);
@@ -592,6 +595,12 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
           (entry) => entry.id === DEMO_APPLICANT.id,
         ) ?? null,
       );
+      setError(null);
+    },
+    startBuyerDemo: () => {
+      ownerSession.current += 1;
+      setAccount(null);
+      setIdentity(DEMO_BUYER);
       setError(null);
     },
     signUpWithPassword: async () => "error",

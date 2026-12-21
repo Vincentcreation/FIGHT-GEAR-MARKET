@@ -36,6 +36,8 @@ npm run verify:logo-fallback  # simulates logo load failure; text-only home link
 npm run verify:storefront     # search, sort, disciplines, gi order and responsive pages
 npm run verify:catalog-import # CSV parsing, validation, limits and stable import identities
 npm run verify:supplier-import # demo import UI, private drafts and duplicate prevention
+npm run verify:delivery       # quote validation and demo fulfilment transitions
+npm run verify:delivery-flow  # buyer/supplier demo journey at 375px and 1440px
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -131,8 +133,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 
 Restart the app after changing these values. Connected mode reads products from
 the database, signs in with email/password, and keeps drafts and review comments
-private to their brand. A signed-in user without a marketplace account sees
-“Marketplace access pending”. Access is assigned by the marketplace team.
+private to their brand. Supplier and admin workspaces require an assigned
+marketplace account. Buyers use `/account` and do not need a supplier role.
 
 Create the first administrator through Supabase Auth, then assign that verified
 Auth user ID using trusted database administration. Replace the example UUID:
@@ -157,9 +159,10 @@ overwriting a newer version, and a review decision and its comment are committed
 together.
 
 Orders, checkout, and shipping remain simulated in both modes. Inventory is not
-reserved or decremented by simulated orders; checkout only checks the stock loaded
-in the browser. Supplier invitations, profile-change reviews, server-authoritative
-inventory reservations and actual payments are later steps.
+reserved or decremented. Quick checkout checks the stock loaded in the browser;
+connected delivery requests check current published variants on creation and
+acceptance. Supplier invitations, profile-change reviews, inventory reservations
+and actual payments are later steps.
 The initial brand records are the same three fictional pilot brands as the demo.
 
 ### Supplier applications and brand profiles
@@ -268,6 +271,46 @@ double exercises both rejected batches and lost acknowledgements; PostgreSQL
 tests verify real multi-row rollback, privacy and replay rejection. No hosted
 services were activated for this workflow.
 
+### Shipping quotes and demo order tracking
+
+The cart offers **Request demo shipping quote** for each brand, alongside the
+existing $18 quick checkout simulation. `/account` provides a separate buyer demo
+or connected email/password sign-in and registration. Auth-only buyers need no
+marketplace role. Allowlist the exact `/account` confirmation redirect for each
+environment as well as `/sell`; confirmation and real email delivery remain untested
+until the dedicated hosted project is activated.
+
+The buyer supplies a sample name, country, city and optional postal code. No full
+street address is collected. A request snapshots one brand's published products,
+SKU, variant, quantity and USD prices, with 1–50 distinct variants and quantities
+of 1–99. Suppliers respond in `/supplier/requests` with shipping cost, carrier/service,
+estimated business days, quote validity and an import-charge note. Shipping may be
+$0–$10,000; validity is 1–30 days; estimates are 1–120 business days.
+
+Buyers review and accept a non-expired quote in `/requests`, producing a **demo**
+order. The supplier records a fictional tracking carrier/reference; the buyer can
+mark it received. Suppliers may decline open requests with a reason, and buyers
+may cancel before acceptance. Admins have read-only oversight in `/admin/requests`.
+No email notification, carrier booking, payment, inventory reservation or deduction
+occurs. The cart is preserved, and import charges stated in the note are outside
+the displayed gear-plus-shipping demo total.
+
+In default demo mode these records stay in localStorage in the same browser and
+are not private against someone who controls that browser or its account picker.
+Use sample information only. Demo writes re-read current storage and use the
+Web Locks API when available to serialize tabs.
+
+Connected mode prepares a private `marketplace_delivery_requests` table. RLS
+limits reads to the buyer, the brand's supplier and admins; only participants
+perform allowed actions. Column grants deny direct writes to buyer ownership,
+price snapshots, statuses, timestamps and history. INVOKER RPCs plus a command
+trigger enforce revisions and transitions without a privileged execution path.
+Server-owned snapshots ignore client prices. Request UUIDs are insert-only,
+replayed commands fail revision checks, and every record has an immutable
+simulation flag. After an uncertain response, refresh My requests before retrying.
+The connected test double exercises a lost acceptance acknowledgement without
+replaying the action. These flows have not been tested on hosted Supabase.
+
 ### Local verification
 
 `npm run verify:supplier-database` executes all migrations and checks their
@@ -276,7 +319,7 @@ no hosted project. Its Auth identity function and Storage tables are test fixtur
 The tests execute real PostgreSQL policies and triggers, not the hosted Storage service.
 
 `npm run verify:connected-portal` exercises the connected UI in independent
-supplier, admin, applicant and anonymous shopper browser contexts. Its Supabase HTTP
+supplier, admin, applicant, buyer and anonymous shopper browser contexts. Its Supabase HTTP
 responses are test doubles, so it does not verify hosted Auth, email confirmation or Storage services. To run
 it, build and start an isolated local instance with these test values:
 
@@ -294,8 +337,8 @@ branding checks against a default-mode instance.
 ### Continuous verification
 
 GitHub Actions builds and checks demo and connected modes independently on PRs
-and main-branch pushes. It runs the CSV unit checks, database checks and storefront,
-supplier, onboarding, import, purchase, branding and fallback suites in demo mode; the
+and main-branch pushes. It runs the CSV and delivery unit checks, database checks and storefront,
+supplier, onboarding, import, delivery, purchase, branding and fallback suites in demo mode; the
 connected job uses the Supabase HTTP double. No hosted project or secret is needed.
 
 Outside a managed preview environment, `npm run verify:production` starts the

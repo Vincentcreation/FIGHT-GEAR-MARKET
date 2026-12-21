@@ -29,9 +29,11 @@ export type PortalContextValue = {
   applications: SupplierApplication[];
   demoAccounts: PortalAccount[];
   startDemoApplication: () => void;
+  startBuyerDemo: () => void;
   signUpWithPassword: (
     email: string,
     password: string,
+    destination?: "sell" | "account",
   ) => Promise<"signed_in" | "confirmation_required" | "error">;
   submitApplication: (
     input: SupplierApplicationInput,

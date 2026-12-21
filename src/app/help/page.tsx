@@ -22,6 +22,10 @@ const questions = [
     "Launch destinations, carriers and delivery times will be confirmed with the first supplier partners. The $18 shipping amount used in the preview is a simulation value, not a live shipping quote. No worldwide delivery guarantee is offered in this preview.",
   ],
   [
+    "Can I try a shipping quote?",
+    "Add gear to the cart and select Request demo shipping quote for a brand. Sign in as a buyer, enter a sample country and city, and the supplier can add a shipping price, estimated business days, quote validity and import charges note. Accepting creates a demo order; no payment, reserved stock or real shipment is created. Follow recorded updates in My requests. The $18 flat rate belongs to the separate quick checkout simulation.",
+  ],
+  [
     "How will duties and taxes be handled?",
     "The live purchase process will need to identify the seller, the importing party and who pays any taxes or import charges before an order is accepted. Those commercial arrangements are still being prepared.",
   ],

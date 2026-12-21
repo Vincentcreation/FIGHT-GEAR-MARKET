@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MarketplaceProvider } from "@/context/MarketplaceContext";
 import { PortalProvider } from "@/context/PortalContext";
+import { DeliveryProvider } from "@/context/DeliveryContext";
 import "./globals.css";
 
 const display = Bebas_Neue({
@@ -34,12 +35,14 @@ export default function RootLayout({
       <body className={`${display.variable} ${body.variable} antialiased`}>
         <PortalProvider>
           <MarketplaceProvider>
-            <div className="shell">
-              <DemoBanner />
-              <SiteHeader />
-              <main className="shell__content">{children}</main>
-              <SiteFooter />
-            </div>
+            <DeliveryProvider>
+              <div className="shell">
+                <DemoBanner />
+                <SiteHeader />
+                <main className="shell__content">{children}</main>
+                <SiteFooter />
+              </div>
+            </DeliveryProvider>
           </MarketplaceProvider>
         </PortalProvider>
       </body>

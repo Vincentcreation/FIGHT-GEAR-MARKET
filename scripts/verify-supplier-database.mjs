@@ -1069,6 +1069,365 @@ try {
     "Repeated import identity saves no partial retry",
   );
 
+  // Delivery requests use real PostgreSQL RLS, column grants and an INVOKER
+  // command trigger. Buyers need Auth only, never a supplier marketplace role.
+  const buyerId = "00000000-0000-4000-8000-000000000007";
+  const strangerId = "00000000-0000-4000-8000-000000000008";
+  await db.query("insert into auth.users values ($1),($2)", [
+    buyerId,
+    strangerId,
+  ]);
+  const buyer = (op) => as("authenticated", buyerId, op);
+  const stranger = (op) => as("authenticated", strangerId, op);
+  await supplier(() => insert("delivery-gloves", "brand-nak-muay-forge"));
+  await supplier(() =>
+    db.exec(
+      "update marketplace_listings set status='pending_review' where id='delivery-gloves'",
+    ),
+  );
+  await admin(() =>
+    db.query(
+      "select * from review_marketplace_listing('delivery-gloves',2,'published','Approved')",
+    ),
+  );
+  const deliveryId = "11111111-1111-4111-8111-111111111111";
+  const deliveryItems = [
+    {
+      productId: "delivery-gloves",
+      variantId: "12",
+      quantity: 2,
+      unitPriceUsd: 0.01,
+    },
+  ];
+  const deliveryCreate = (
+    id = deliveryId,
+    items = deliveryItems,
+    brand = "brand-nak-muay-forge",
+    rate = 0.05,
+  ) =>
+    db.query(
+      "select * from create_delivery_request($1,$2,'Alex Demo','Canada','Toronto','M5V',$3::jsonb,$4)",
+      [id, brand, JSON.stringify(items), rate],
+    );
+  const deliveryAction = (action, revision, data = {}, id = deliveryId) =>
+    db.query("select * from advance_delivery_request($1,$2,$3,$4::jsonb)", [
+      id,
+      revision,
+      action,
+      JSON.stringify(data),
+    ]);
+  const deliveryRead = () =>
+    db.query("select * from marketplace_delivery_requests");
+  const quote = {
+    shippingUsd: 24.5,
+    carrier: "Demo Express",
+    etaMinDays: 5,
+    etaMaxDays: 10,
+    validDays: 7,
+    dutiesNote: "Demo import charges excluded.",
+    note: "Sample only.",
+  };
+  result = await buyer(() => deliveryCreate());
+  ok(
+    result.rows[0].buyer_id === buyerId &&
+      result.rows[0].status === "requested" &&
+      result.rows[0].revision === 1,
+    "Auth-only buyer can request a quote without a marketplace role",
+  );
+  ok(
+    Number(result.rows[0].items_subtotal_usd) === 160 &&
+      result.rows[0].items[0].unitPriceUsd === 80,
+    "Request prices come from published variants, ignoring forged client prices",
+  );
+  ok(
+    result.rows[0].simulation &&
+      result.rows[0].history.length === 1 &&
+      result.rows[0].input_items.length === 0,
+    "Request is simulation-only with a canonical snapshot and initial history",
+  );
+  await denied(() => anon(deliveryRead), "anonymous delivery reads");
+  await denied(
+    () => anon(() => deliveryCreate()),
+    "anonymous request creation",
+  );
+  ok(
+    (await stranger(deliveryRead)).rows.length === 0,
+    "Unrelated buyer cannot read a delivery request",
+  );
+  ok(
+    (await other(deliveryRead)).rows.length === 0,
+    "Other supplier cannot read a delivery request",
+  );
+  ok(
+    (await supplier(deliveryRead)).rows.length === 1 &&
+      (await admin(deliveryRead)).rows.length === 1,
+    "Brand supplier and admin can read the request",
+  );
+  await denied(() => buyer(() => deliveryCreate()), "request identity replay");
+  for (const column of [
+    "buyer_id",
+    "brand_id",
+    "status",
+    "items",
+    "items_subtotal_usd",
+    "simulation",
+    "history",
+    "revision",
+    "expires_at",
+  ])
+    await denied(
+      () =>
+        buyer(() =>
+          db.query(
+            `update marketplace_delivery_requests set ${column}=${column} where id=$1`,
+            [deliveryId],
+          ),
+        ),
+      "raw delivery update: " + column,
+    );
+  await denied(
+    () =>
+      buyer(() =>
+        db.query(
+          "insert into marketplace_delivery_requests (id,buyer_id,brand_id,buyer_name,country,city,input_items,commission_rate) values ($1,$2,'brand-nak-muay-forge','Fake','Canada','Toronto',$3::jsonb,0.05)",
+          [
+            "22222222-2222-4222-8222-222222222222",
+            strangerId,
+            JSON.stringify(deliveryItems),
+          ],
+        ),
+      ),
+    "forged buyer ownership",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("quote", 1, quote)),
+    "buyer quoting their own request",
+  );
+  await denied(
+    () => other(() => deliveryAction("quote", 1, quote)),
+    "foreign supplier quoting",
+  );
+  await denied(
+    () => admin(() => deliveryAction("quote", 1, quote)),
+    "admin changing a participant request",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("accept", 1)),
+    "accepting before a quote exists",
+  );
+  for (const data of [
+    { ...quote, shippingUsd: -1 },
+    { ...quote, shippingUsd: 1.001 },
+    { ...quote, etaMinDays: 11 },
+    { ...quote, etaMaxDays: 121 },
+    { ...quote, validDays: 31 },
+    { ...quote, dutiesNote: "" },
+  ])
+    await denied(
+      () => supplier(() => deliveryAction("quote", 1, data)),
+      "invalid delivery quote",
+    );
+  result = await supplier(() => deliveryAction("quote", 1, quote));
+  ok(
+    result.rows[0].status === "quoted" &&
+      Number(result.rows[0].shipping_usd) === 24.5 &&
+      result.rows[0].revision === 2,
+    "Supplier publishes a validated quote",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("accept", 1)),
+    "accepting a stale quote revision",
+  );
+  // Expiry is a fixture mutation by the test owner, never an application API.
+  await db.exec(
+    "alter table marketplace_delivery_requests disable trigger guard_delivery_request",
+  );
+  await db.query(
+    "update marketplace_delivery_requests set expires_at=now()-interval '1 day' where id=$1",
+    [deliveryId],
+  );
+  await db.exec(
+    "alter table marketplace_delivery_requests enable trigger guard_delivery_request",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("accept", 2)),
+    "expired quote acceptance",
+  );
+  result = await supplier(() =>
+    deliveryAction("quote", 2, { ...quote, shippingUsd: 25 }),
+  );
+  ok(
+    result.rows[0].revision === 3 && Number(result.rows[0].shipping_usd) === 25,
+    "Supplier can refresh an expired quote",
+  );
+  const lowStock = JSON.stringify([
+    { id: "12", label: "12 oz", sku: "TEST-12", priceUsd: 80, stock: 1 },
+  ]);
+  await supplier(() =>
+    db.query(
+      "update marketplace_listings set variants=$1::jsonb where id='delivery-gloves'",
+      [lowStock],
+    ),
+  );
+  await denied(
+    () => buyer(() => deliveryAction("accept", 3)),
+    "stock no longer sufficient at acceptance",
+  );
+  await supplier(() =>
+    db.query(
+      "update marketplace_listings set variants=$1::jsonb where id='delivery-gloves'",
+      [variants],
+    ),
+  );
+  result = await buyer(() => deliveryAction("accept", 3));
+  ok(
+    result.rows[0].status === "accepted" && result.rows[0].revision === 4,
+    "Buyer confirms an available non-expired quote",
+  );
+  ok(
+    (
+      await supplier(() =>
+        db.query(
+          "select variants from marketplace_listings where id='delivery-gloves'",
+        ),
+      )
+    ).rows[0].variants[0].stock === 10,
+    "Demo acceptance neither reserves nor deducts stock",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("cancel", 4)),
+    "cancellation after acceptance",
+  );
+  await denied(
+    () => supplier(() => deliveryAction("quote", 4, quote)),
+    "requote after acceptance",
+  );
+  await denied(
+    () =>
+      buyer(() =>
+        deliveryAction("ship", 4, { carrier: "Demo", trackingNumber: "DEMO" }),
+      ),
+    "buyer recording shipment",
+  );
+  await denied(
+    () =>
+      supplier(() =>
+        deliveryAction("ship", 4, { carrier: "Demo", trackingNumber: "" }),
+      ),
+    "missing tracking reference",
+  );
+  result = await supplier(() =>
+    deliveryAction("ship", 4, {
+      carrier: "Demo Express",
+      trackingNumber: "FGM-DEMO-001",
+    }),
+  );
+  ok(
+    result.rows[0].status === "shipped" &&
+      result.rows[0].tracking_number === "FGM-DEMO-001",
+    "Supplier records a demo carrier and tracking reference",
+  );
+  await denied(
+    () => supplier(() => deliveryAction("receive", 5)),
+    "supplier marking delivery received",
+  );
+  result = await buyer(() => deliveryAction("receive", 5));
+  ok(
+    result.rows[0].status === "delivered" &&
+      result.rows[0].revision === 6 &&
+      result.rows[0].history.length === 6,
+    "Buyer receipt completes immutable status history",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("receive", 6)),
+    "reopening a terminal delivery",
+  );
+  const closedId = "33333333-3333-4333-8333-333333333333";
+  await buyer(() => deliveryCreate(closedId));
+  await denied(
+    () => supplier(() => deliveryAction("decline", 1, { note: "" }, closedId)),
+    "empty supplier decline reason",
+  );
+  result = await supplier(() =>
+    deliveryAction("decline", 1, { note: "Demo route unavailable." }, closedId),
+  );
+  ok(
+    result.rows[0].status === "declined",
+    "Supplier can decline with a reason",
+  );
+  await denied(
+    () => buyer(() => deliveryAction("accept", 2, {}, closedId)),
+    "accepting a declined request",
+  );
+  const cancelId = "44444444-4444-4444-8444-444444444444";
+  await buyer(() => deliveryCreate(cancelId));
+  result = await buyer(() => deliveryAction("cancel", 1, {}, cancelId));
+  ok(result.rows[0].status === "cancelled", "Buyer can close an open request");
+  await denied(
+    () => supplier(() => deliveryAction("quote", 2, quote, cancelId)),
+    "quoting a cancelled request",
+  );
+  for (const items of [
+    [],
+    [deliveryItems[0], deliveryItems[0]],
+    [{ ...deliveryItems[0], quantity: 1.5 }],
+    [{ ...deliveryItems[0], quantity: 100 }],
+    [{ ...deliveryItems[0], productId: "bulk-one" }],
+  ])
+    await denied(
+      () =>
+        buyer(() =>
+          deliveryCreate("55555555-5555-4555-8555-555555555555", items),
+        ),
+      "invalid, duplicate, excessive or private request items",
+    );
+  await denied(
+    () =>
+      buyer(() =>
+        deliveryCreate(
+          "55555555-5555-4555-8555-555555555555",
+          deliveryItems,
+          "brand-siam-strike",
+        ),
+      ),
+    "cross-brand request items",
+  );
+  await denied(
+    () =>
+      buyer(() =>
+        deliveryCreate(
+          "55555555-5555-4555-8555-555555555555",
+          deliveryItems,
+          "brand-nak-muay-forge",
+          0.5,
+        ),
+      ),
+    "unsupported demo commission",
+  );
+  const deliveryFunctions = await db.query(
+    "select prosecdef,proconfig from pg_proc where proname in ('delivery_items','guard_delivery_request','create_delivery_request','advance_delivery_request')",
+  );
+  ok(
+    deliveryFunctions.rows.length === 4 &&
+      deliveryFunctions.rows.every(
+        (row) =>
+          !row.prosecdef &&
+          row.proconfig.some((setting) => setting.startsWith("search_path=")),
+      ),
+    "Every delivery function uses caller permissions and a pinned search path",
+  );
+  const deliveryGrants = (
+    await db.query(`select
+    has_table_privilege('anon','marketplace_delivery_requests','SELECT') as anon_read,
+    has_column_privilege('authenticated','marketplace_delivery_requests','buyer_id','INSERT') as forge_owner,
+    has_column_privilege('authenticated','marketplace_delivery_requests','status','UPDATE') as raw_status,
+    has_function_privilege('anon','advance_delivery_request(uuid,integer,text,jsonb)','EXECUTE') as anon_command`)
+  ).rows[0];
+  ok(
+    Object.values(deliveryGrants).every((value) => value === false),
+    "Private delivery data and privileged columns remain inaccessible despite default grants",
+  );
+
   const permissions = await db.query(`select
     has_table_privilege('anon', 'public.marketplace_listings', 'INSERT') as anon_write,
     has_table_privilege('authenticated', 'public.marketplace_accounts', 'UPDATE') as role_write,
@@ -1081,7 +1440,7 @@ try {
     "select relrowsecurity from pg_class where relname like 'marketplace_%' and relkind = 'r'",
   );
   ok(
-    policies.rows.length === 5 &&
+    policies.rows.length === 6 &&
       policies.rows.every((row) => row.relrowsecurity),
     "All marketplace tables enforce RLS",
   );

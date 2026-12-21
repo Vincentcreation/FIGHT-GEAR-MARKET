@@ -273,13 +273,18 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   async function signUpWithPassword(
     email: string,
     password: string,
+    destination: "sell" | "account" = "sell",
   ): Promise<"signed_in" | "confirmation_required" | "error"> {
     setError(null);
     try {
       const { data, error } = await getBrowserSupabase().auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: window.location.origin + "/sell" },
+        options: {
+          emailRedirectTo:
+            window.location.origin +
+            (destination === "account" ? "/account" : "/sell"),
+        },
       });
       if (error) throw error;
       return data.session ? "signed_in" : "confirmation_required";
@@ -303,6 +308,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     applications: snapshot.applications,
     demoAccounts: [],
     startDemoApplication: () => {},
+    startBuyerDemo: () => {},
     signUpWithPassword,
     submitApplication: (input, expectedRevision) =>
       mutateApplication(() => {

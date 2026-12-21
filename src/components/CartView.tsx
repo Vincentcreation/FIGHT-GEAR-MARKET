@@ -104,16 +104,24 @@ export function CartView() {
                     shipping $18.00
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={group.items.some(
-                    (item) => item.quantity > item.stock || item.stock === 0,
-                  )}
-                  onClick={() => checkoutBrand(group.brandId)}
-                >
-                  Place simulated order
-                </button>
+                <div className="action-row">
+                  <Link
+                    href={`/requests/new?brand=${encodeURIComponent(group.brandId)}`}
+                    className="btn btn-secondary"
+                  >
+                    Request demo shipping quote
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={group.items.some(
+                      (item) => item.quantity > item.stock || item.stock === 0,
+                    )}
+                    onClick={() => checkoutBrand(group.brandId)}
+                  >
+                    Place simulated order
+                  </button>
+                </div>
               </div>
               {group.items.some((item) => item.quantity > item.stock) ? (
                 <p className="form-error" role="alert">
