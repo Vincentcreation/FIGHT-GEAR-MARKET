@@ -1294,7 +1294,12 @@ try {
   await buyerPage
     .getByRole("button", { name: "Confirm demo action", exact: true })
     .click();
-  await buyerPage.getByRole("alert").waitFor();
+  await buyerPage
+    .getByRole("alert")
+    .filter({
+      hasText: /This change could not be confirmed|This request changed/,
+    })
+    .waitFor();
   assert.equal(deliveries[0].status, "accepted");
   assert.equal(
     deliveries[0].revision,

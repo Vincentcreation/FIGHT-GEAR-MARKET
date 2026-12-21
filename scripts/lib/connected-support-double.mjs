@@ -299,7 +299,10 @@ export async function verifyConnectedSupport({
     .fill("Demo refund agreed for sample gear. No money is moved.");
   supportDouble.loseNextResolution();
   await button(supplier, "Resolve demo case").click();
-  await supplier.getByRole("alert").waitFor();
+  await supplier
+    .getByRole("alert")
+    .filter({ hasText: /This change could not be confirmed|This case changed/ })
+    .waitFor();
   assert.equal(supportDouble.cases[0].status, "resolved");
   assert.equal(
     supportDouble.cases[0].history.length,

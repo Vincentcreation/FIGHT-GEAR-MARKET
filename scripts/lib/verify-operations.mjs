@@ -8,7 +8,11 @@ export async function assertOperationsSummary(
   page,
   { orders, gear, commission, share },
 ) {
-  await page.getByTestId("ops-order-count").waitFor();
+  await page
+    .getByTestId("ops-order-count")
+    .locator("dd")
+    .filter({ hasText: new RegExp("^" + String(orders) + "$") })
+    .waitFor();
   assert.equal(
     await page.getByTestId("ops-order-count").locator("dd").innerText(),
     String(orders),
