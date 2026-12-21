@@ -52,15 +52,15 @@ try {
   }
   if (!ready) throw new Error("Production test server did not become ready.");
   const scripts = connected
-    ? ["verify-connected-portal.mjs", "verify-account-access.mjs"]
+    ? ["verify-account-access.mjs", "verify-connected-portal.mjs"]
     : [
+        "verify-account-access.mjs",
         "verify-storefront.mjs",
         "verify-purchase-flow.mjs",
         "verify-supplier-flow.mjs",
         "verify-supplier-onboarding.mjs",
         "verify-supplier-import.mjs",
         "verify-delivery-flow.mjs",
-        "verify-account-access.mjs",
         "capture-branding-screens.mjs",
         "verify-logo-fallback.mjs",
       ];

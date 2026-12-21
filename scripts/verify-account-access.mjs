@@ -6,6 +6,7 @@ const base = process.env.BASE_URL || "http://127.0.0.1:3000";
 const connected = process.env.NEXT_PUBLIC_FGM_DATA_MODE === "supabase";
 const browser = await chromium.launch({ headless: true });
 const pageErrors = [];
+let activePage;
 const accounts = [
   {
     id: "00000000-0000-4000-8000-000000000071",
@@ -44,7 +45,9 @@ async function api(route) {
     request.headers().authorization?.replace("Bearer ", ""),
   );
   const headers = {
+    "x-supabase-api-version": "2024-01-01",
     "access-control-allow-origin": "*",
+    "access-control-expose-headers": "x-supabase-api-version",
     "access-control-allow-headers":
       "authorization,apikey,content-type,x-client-info,x-supabase-api-version,prefer,accept,cache-control",
     "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
@@ -166,6 +169,7 @@ async function pageAt(path, width = 1440) {
         },
   );
   const page = await context.newPage();
+  activePage = page;
   page.on("pageerror", (e) => pageErrors.push(e.message));
   await page.goto(base + path, { waitUntil: "networkidle" });
   return page;
@@ -543,6 +547,14 @@ try {
   assert.deepEqual(pageErrors, [], "Account pages must have no runtime errors");
 } catch (error) {
   console.error("ACCOUNT ACCESS FAILED", error.stack);
+  if (activePage)
+    console.error(
+      "Account test page:",
+      await activePage
+        .locator("main")
+        .innerText()
+        .catch(() => "Unavailable"),
+    );
   process.exitCode = 1;
 } finally {
   await browser.close();
