@@ -107,6 +107,9 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
             <Link className="btn btn-primary" href={destination}>
               Continue to requests
             </Link>
+            <Link className="btn btn-secondary" href="/account/settings">
+              Account settings
+            </Link>
             <button
               className="btn btn-secondary"
               onClick={() => void signOut()}
@@ -167,6 +170,9 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
                 ? "Create buyer account"
                 : "Sign in as buyer"}
           </button>
+          {!creating ? (
+            <Link href="/account/forgot-password">Forgot your password?</Link>
+          ) : null}
           <button
             type="button"
             className="text-btn"

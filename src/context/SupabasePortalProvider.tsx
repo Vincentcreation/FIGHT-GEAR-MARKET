@@ -7,7 +7,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  accountErrorMessage,
+  PASSWORD_RESET_PATH,
+  readDisplayName,
+  recoveryCallbackHasError,
+  recoveryMarkerIsValid,
+  RECOVERY_STORAGE_KEY,
+  RECOVERY_WINDOW_MS,
+  type AccountActionResult,
+} from "@/lib/account-access";
+import {
+  requestAccountReset,
+  saveAccountDisplayName,
+  updateAccountPassword,
+} from "@/lib/supabase/account-access";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import {
   addListingPhoto,
@@ -48,6 +63,7 @@ const emptySnapshot: PortalSnapshot = {
 
 export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [snapshot, setSnapshot] = useState(emptySnapshot);
   const latest = useRef(snapshot);
   const userId = useRef<string | null>(null);
@@ -58,10 +74,42 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   const [identity, setIdentity] = useState<PortalIdentity | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recoveryStatus, setRecoveryStatus] = useState<
+    "none" | "ready" | "invalid" | "complete"
+  >("none");
+  const recovery = useRef<{ userId: string; expiresAt: number } | null>(null);
+  const accountWriting = useRef(false);
+
+  const clearRecovery = useCallback(() => {
+    recovery.current = null;
+    setRecoveryStatus("none");
+    try {
+      window.sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+    } catch {
+      /* This tab can still finish recovery without storage. */
+    }
+  }, []);
 
   const load = useCallback(async () => {
     const request = ++version.current;
     try {
+      const owner = userId.current;
+      if (owner) {
+        const { data, error } = await getBrowserSupabase().auth.getUser();
+        if (error || data.user?.id !== owner)
+          throw new Error("Account session could not be verified.");
+        if (
+          !mounted.current ||
+          request !== version.current ||
+          owner !== userId.current
+        )
+          return;
+        setIdentity({
+          id: data.user.id,
+          email: data.user.email ?? "",
+          displayName: readDisplayName(data.user.user_metadata?.display_name),
+        });
+      }
       const result = await readPortal(getBrowserSupabase(), userId.current);
       if (!mounted.current || request !== version.current) return;
       latest.current = result;
@@ -82,10 +130,79 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     mounted.current = true;
     let timer: ReturnType<typeof setTimeout>;
     let unsubscribe = () => {};
+    const invalidRecovery =
+      window.location.pathname === PASSWORD_RESET_PATH &&
+      recoveryCallbackHasError(window.location.search, window.location.hash);
+    const incomingRecovery =
+      window.location.pathname === PASSWORD_RESET_PATH &&
+      (new URLSearchParams(window.location.hash.slice(1)).has("access_token") ||
+        new URLSearchParams(window.location.search).has("code"));
+    if (incomingRecovery) clearRecovery();
+    if (invalidRecovery) {
+      clearRecovery();
+      setRecoveryStatus("invalid");
+      // Never echo provider error descriptions or retain callback credentials in the URL.
+      window.history.replaceState(
+        window.history.state,
+        "",
+        PASSWORD_RESET_PATH,
+      );
+    }
     try {
       const { data } = getBrowserSupabase().auth.onAuthStateChange(
-        (_event, session) => {
+        (event, session) => {
           const nextUser = session?.user.id ?? null;
+          if (
+            !nextUser ||
+            (recovery.current && recovery.current.userId !== nextUser)
+          ) {
+            clearRecovery();
+            if (invalidRecovery) setRecoveryStatus("invalid");
+          }
+          if (nextUser && !invalidRecovery && event === "PASSWORD_RECOVERY") {
+            recovery.current = {
+              userId: nextUser,
+              expiresAt: Date.now() + RECOVERY_WINDOW_MS,
+            };
+            setRecoveryStatus("ready");
+            try {
+              window.sessionStorage.setItem(
+                RECOVERY_STORAGE_KEY,
+                JSON.stringify(recovery.current),
+              );
+            } catch {
+              /* Recovery remains available in this mounted tab. */
+            }
+          } else if (
+            nextUser &&
+            !invalidRecovery &&
+            !incomingRecovery &&
+            event === "INITIAL_SESSION"
+          ) {
+            try {
+              const marker = JSON.parse(
+                window.sessionStorage.getItem(RECOVERY_STORAGE_KEY) ?? "null",
+              );
+              if (recoveryMarkerIsValid(marker, nextUser, Date.now())) {
+                recovery.current = marker;
+                setRecoveryStatus("ready");
+              } else clearRecovery();
+            } catch {
+              clearRecovery();
+            }
+          } else if (
+            incomingRecovery &&
+            event === "INITIAL_SESSION" &&
+            !recovery.current
+          ) {
+            // An invalid incoming link must not reuse a previous tab marker.
+            setRecoveryStatus("invalid");
+            window.history.replaceState(
+              window.history.state,
+              "",
+              PASSWORD_RESET_PATH,
+            );
+          }
           if (nextUser !== userId.current) {
             ++version.current;
             userId.current = nextUser;
@@ -101,7 +218,13 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
           setSignedIn(nextUser !== null);
           setIdentity(
             session?.user
-              ? { id: session.user.id, email: session.user.email ?? "" }
+              ? {
+                  id: session.user.id,
+                  email: session.user.email ?? "",
+                  displayName: readDisplayName(
+                    session.user.user_metadata?.display_name,
+                  ),
+                }
               : null,
           );
           clearTimeout(timer);
@@ -124,7 +247,24 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [load]);
+  }, [load, clearRecovery]);
+
+  useEffect(() => {
+    if (recoveryStatus === "ready" && pathname !== PASSWORD_RESET_PATH)
+      router.replace(PASSWORD_RESET_PATH);
+  }, [recoveryStatus, pathname, router]);
+
+  useEffect(() => {
+    if (recoveryStatus !== "ready" || !recovery.current) return;
+    const timer = setTimeout(
+      () => {
+        clearRecovery();
+        setRecoveryStatus("invalid");
+      },
+      Math.max(0, recovery.current.expiresAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [recoveryStatus, clearRecovery]);
 
   useEffect(() => {
     if (hydrated) void load();
@@ -219,6 +359,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
 
   async function signInWithPassword(email: string, password: string) {
     setError(null);
+    clearRecovery();
     try {
       const result = await getBrowserSupabase().auth.signInWithPassword({
         email: email.trim(),
@@ -240,8 +381,90 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
         scope: "local",
       });
       if (result.error) throw result.error;
+      clearRecovery();
     } catch {
       setError("Could not sign out. Please try again.");
+    }
+  }
+
+  async function requestPasswordReset(
+    email: string,
+  ): Promise<AccountActionResult> {
+    if (accountWriting.current)
+      return {
+        ok: false,
+        message: "Wait for the current account change to finish.",
+      };
+    accountWriting.current = true;
+    try {
+      await requestAccountReset(
+        getBrowserSupabase(),
+        email,
+        window.location.origin,
+      );
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: accountErrorMessage(error, "reset") };
+    } finally {
+      accountWriting.current = false;
+    }
+  }
+
+  async function saveDisplayName(name: string): Promise<AccountActionResult> {
+    const owner = userId.current;
+    if (!owner || accountWriting.current)
+      return {
+        ok: false,
+        message: "Sign in again before editing your profile.",
+      };
+    accountWriting.current = true;
+    try {
+      await saveAccountDisplayName(
+        getBrowserSupabase(),
+        owner,
+        name,
+        () => mounted.current && userId.current === owner,
+      );
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: accountErrorMessage(error, "profile") };
+    } finally {
+      accountWriting.current = false;
+    }
+  }
+
+  async function updateRecoveredPassword(
+    password: string,
+    confirmation: string,
+  ): Promise<AccountActionResult> {
+    const owner = userId.current;
+    const ready = () =>
+      mounted.current &&
+      userId.current === owner &&
+      !!owner &&
+      recoveryMarkerIsValid(recovery.current, owner, Date.now());
+    if (!ready() || !owner || accountWriting.current)
+      return {
+        ok: false,
+        message:
+          "Open a fresh password reset link before choosing a new password.",
+      };
+    accountWriting.current = true;
+    try {
+      await updateAccountPassword(
+        getBrowserSupabase(),
+        owner,
+        password,
+        confirmation,
+        ready,
+      );
+      clearRecovery();
+      setRecoveryStatus("complete");
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: accountErrorMessage(error, "password") };
+    } finally {
+      accountWriting.current = false;
     }
   }
 
@@ -304,6 +527,10 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     error,
     account,
     identity,
+    recoveryStatus,
+    requestPasswordReset,
+    saveDisplayName,
+    updateRecoveredPassword,
     brands: snapshot.brands,
     applications: snapshot.applications,
     demoAccounts: [],

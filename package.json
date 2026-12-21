@@ -16,6 +16,7 @@
     "verify:delivery": "node --import tsx --test scripts/delivery.test.ts",
     "verify:support": "node --import tsx --test scripts/support.test.ts",
     "verify:operations": "node --import tsx --test scripts/operations.test.ts",
+    "verify:account-access": "node --import tsx --test scripts/account-access.test.ts",
     "verify:delivery-flow": "node scripts/verify-delivery-flow.mjs",
     "verify:supplier-import": "node scripts/verify-supplier-import.mjs",
     "verify:supplier-flow": "node scripts/verify-supplier-flow.mjs",

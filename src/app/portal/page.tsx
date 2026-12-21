@@ -19,15 +19,16 @@ export default function PortalSignInPage() {
     refresh,
     brands,
     demoAccounts,
+    recoveryStatus,
   } = usePortal();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (mode === "supabase" && account)
+    if (mode === "supabase" && account && recoveryStatus !== "ready")
       router.replace(account.role === "admin" ? "/admin" : "/supplier");
-  }, [mode, account, router]);
+  }, [mode, account, recoveryStatus, router]);
 
   async function login(event: FormEvent) {
     event.preventDefault();
@@ -124,6 +125,7 @@ export default function PortalSignInPage() {
           >
             {busy ? "Signing in…" : "Sign in"}
           </button>
+          <Link href="/account/forgot-password">Forgot your password?</Link>
         </form>
       ) : null}
 

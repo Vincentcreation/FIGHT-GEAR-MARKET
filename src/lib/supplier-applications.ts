@@ -2,7 +2,11 @@ import type { Brand } from "./types";
 import { slugify } from "./portal";
 import { ProductInputError } from "./product-validation";
 
-export type PortalIdentity = { id: string; email: string };
+export type PortalIdentity = {
+  id: string;
+  email: string;
+  displayName?: string;
+};
 export type SupplierApplicationInput = {
   brandName: string;
   tagline: string;

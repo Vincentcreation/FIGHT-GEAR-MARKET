@@ -2379,3 +2379,20 @@ button:disabled {
   background: white;
   font: inherit;
 }
+.account-settings-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.account-access-page .summary-card { min-width: 0; }
+.account-access-page .portal-form { max-width: 100%; }
+.account-access-card { max-width: 36rem; }
+.account-details { margin: 1.5rem 0; }
+.account-details dt { color: var(--muted); font-size: .8rem; margin-top: 1rem; }
+.account-details dd { margin: .35rem 0 0; overflow-wrap: anywhere; font-weight: 600; }
+.account-access-back, .account-workspace-links { margin-top: 1.5rem; }
+@media (max-width: 720px) {
+  .account-settings-grid { grid-template-columns: 1fr; }
+  .account-access-page .action-row { align-items: stretch; }
+}

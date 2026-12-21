@@ -12,6 +12,7 @@ const links = [
   { href: "/brands", label: "Brands" },
   { href: "/sell", label: "Sell on FGM" },
   { href: "/help", label: "How it works" },
+  { href: "/account", label: "Account" },
   { href: "/portal", label: "Portal" },
 ];
 

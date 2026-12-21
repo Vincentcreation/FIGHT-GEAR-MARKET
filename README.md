@@ -40,6 +40,7 @@ npm run verify:delivery       # quote validation and demo fulfilment transitions
 npm run verify:delivery-flow  # buyer/supplier demo journey at 375px and 1440px
 npm run verify:support        # private support, return quantities and allowed role transitions
 npm run verify:operations     # reporting periods, frozen rates, scope and gross demo totals
+npm run verify:account-access # profile validation, recovery windows and authenticated writes
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -409,6 +410,48 @@ not fetch further server rows. Before reporting on a large live dataset, add
 complete server pagination or transaction-consistent server aggregates and
 verify coverage. This preview is not a complete financial reporting system.
 
+### Account settings and password recovery
+
+The primary navigation includes **Account**. Signed-in buyers, suppliers and admins
+can open `/account/settings` to save a profile name, see their sign-in email and
+open their existing request/support/workspace pages. The profile name is stored as
+Auth `user_metadata.display_name` in connected mode and per demo identity in local
+browser storage. It never assigns privileges, edits brand/contact records, changes
+the sign-in email, or rewrites existing order snapshots. Authorization continues
+to use trusted `marketplace_accounts` rows, never user-editable metadata.
+
+Buyer and supplier sign-in screens link to `/account/forgot-password`. Connected
+mode requests an email through the SDK's `resetPasswordForEmail`, using the fixed,
+same-origin `/account/update-password` destination. The success message is identical
+for known and unknown addresses. A 60-second resend delay is a UI convenience;
+configure actual Auth rate limits and abuse protection on the hosted project.
+
+The password form follows a `PASSWORD_RECOVERY` event from the SDK. A user-bound,
+30-minute sessionStorage marker resumes this tab's form after reload; it contains
+no credentials and is only a UI state, not an authorization boundary. New callback
+attempts, expiry, account changes, sign-out and successful updates discard it.
+An invalid incoming link cannot reuse an earlier marker. Callback error descriptions
+are not displayed, and the SDK consumes valid callback credentials. New passwords
+must match and contain 12–128 characters; hosted password policy can impose further
+requirements. The form clears password fields after each API attempt. Profile and
+password writes revalidate the signed-in user through Auth before `updateUser`.
+Unconfirmed responses never trigger an automatic write retry. Reload the profile,
+or test sign-in with the new password before requesting a fresh reset link.
+
+Portal refreshes also read the authenticated user so a profile update whose
+acknowledgement was lost can be recovered from the service. Settings reset on
+account switches, and fresh profile data does not overwrite unsaved name edits.
+The default demo offers a persistent sample profile but no password fields or
+reset email requests.
+
+Before activating connected accounts, configure the exact recovery URL alongside
+`/account` and `/sell` for each environment, verify the email template's redirect,
+delivery, expiry, reuse, password policies and session behavior on the dedicated
+hosted project. The browser-client flow remains the SDK's implicit flow; no server
+callback or PKCE flow is introduced. No hosted Auth settings or real accounts have
+been changed, and no real email was sent. Tests use disposable browser contexts,
+an HTTP double and fake accounts, not hosted Auth or a real mailbox.
+
 ### Local verification
 
 `npm run verify:supplier-database` executes all migrations and checks their
@@ -435,9 +478,12 @@ branding checks against a default-mode instance.
 ### Continuous verification
 
 GitHub Actions builds and checks demo and connected modes independently on PRs
-and main-branch pushes. It runs the CSV, delivery, support and dashboard unit checks, database checks and storefront,
+and main-branch pushes. It runs the CSV, delivery, support, dashboard and account-access unit checks, database checks and storefront,
 supplier, onboarding, import, delivery, purchase, branding and fallback suites in demo mode; the
-connected job uses the Supabase HTTP double. No hosted project or secret is needed.
+connected job uses the Supabase HTTP double. Both modes also exercise account settings;
+connected checks cover reset requests, callback/reload, password validation/policy,
+expired sessions, profile recovery and identity isolation without marketplace writes.
+No hosted project or secret is needed.
 
 Outside a managed preview environment, `npm run verify:production` starts the
 previously built app on loopback, waits for readiness, runs the matching suite

@@ -16,6 +16,7 @@ Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvel
 9. Depuis le panier, demander un devis de livraison avec des coordonnées fictives via `/account`. Dans `/supplier/requests`, saisir le port, le délai, la validité et les frais d'importation ; accepter dans `/requests`, enregistrer une référence de suivi fictive côté fournisseur puis confirmer la réception côté acheteur. `/admin/requests` fournit une vue en lecture seule. Aucun paiement, colis ou mouvement de stock réel n'est créé.
 10. Depuis une commande confirmée, ouvrir un dossier de support ; après réception, demander un retour en sélectionnant les articles et quantités. Répondre dans `/supplier/support`, demander des précisions, autoriser un retour fictif puis enregistrer une référence de retour côté acheteur. Tester une révision par FGM via `/admin/support` et la clôture avec un résultat de démonstration. Aucun remboursement, remplacement, étiquette, email ou changement de stock n'est exécuté.
 11. Consulter le tableau de bord dans `/admin` ou `/supplier` : commandes confirmées depuis les devis, montants bruts simulés et commissions au taux figé de chaque commande. Tester les périodes, les recherches et filtres du registre, les totaux par marque et les tâches à traiter toutes dates confondues. Les accords de remboursement de démo sont signalés sans diminuer les estimations brutes ; le checkout rapide reste une simulation séparée.
+12. Ouvrir Account puis Account settings : enregistrer un nom de profil fictif, recharger et changer de compte pour vérifier son isolation. Les comptes de démo n'ont pas de mot de passe et n'envoient aucun email. Le mode connecté prépare « Forgot your password? », le lien de récupération et le nouveau mot de passe, avec erreurs d'expiration, confirmation et vérification de l'utilisateur. Les essais automatiques utilisent des comptes et réponses Auth fictifs.
 
 ## Conditions à réunir avant les premières ventes
 
@@ -48,7 +49,7 @@ Les pages d'information du site décrivent la démonstration et les points à co
 
 - Activer le projet Supabase dédié et appliquer les migrations dans l'ordre.
 - Vérifier les règles d'accès avec de vrais comptes distincts et les photos avec le vrai service Storage.
-- Configurer l'envoi et la confirmation d'email, la récupération de compte et les réglages anti-abus.
+- Configurer l'envoi et la confirmation d'email, la récupération de compte et les réglages anti-abus. Le code de récupération est préparé : autoriser l'URL exacte `/account/update-password` pour chaque environnement et vérifier la destination du modèle d'email, la livraison, l'expiration/réutilisation des liens, les exigences du mot de passe et les sessions sur le vrai service. Les tests locaux ne valident pas une boîte mail ni le service Auth hébergé.
 - Définir le flux de paiement réel retenu. Le panier actuel vérifie le stock chargé dans le navigateur ; il ne réserve et ne déduit aucun stock côté serveur.
 - Prévoir la gestion des commandes réelles, du transport, des remboursements et du rapprochement selon le modèle validé.
 - Le tableau de bord de gestion utilise les accès existants, sans nouvelle permission ni activation hébergée. Ses montants sont des estimations brutes de démonstration, pas un registre comptable : préparer encaissements, frais, remboursements chiffrés et règlements avant tout suivi financier réel.

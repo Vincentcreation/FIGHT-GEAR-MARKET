@@ -2,6 +2,11 @@ import Link from "next/link";
 
 const items = [
   [
+    "Account access",
+    "Prepared locally",
+    "Test profile settings and password recovery. Configure and verify hosted email delivery, exact redirect URLs, link expiry and Auth policies before real accounts.",
+  ],
+  [
     "Operations dashboard",
     "Simulated",
     "Review quote-based demo orders, frozen-rate gross estimates, supplier rollups and all-date work queues. Configure real accounting and settlement before live sales.",

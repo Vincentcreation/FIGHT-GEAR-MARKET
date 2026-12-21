@@ -4,6 +4,7 @@ import { createContext } from "react";
 import type { PortalAccount, PortalListing } from "@/lib/portal";
 import type { Brand, Product, Variant } from "@/lib/types";
 import type { CatalogImportProduct } from "@/lib/catalog-import";
+import type { AccountActionResult } from "@/lib/account-access";
 import type {
   PortalIdentity,
   SupplierApplication,
@@ -25,6 +26,13 @@ export type PortalContextValue = {
   error: string | null;
   account: PortalAccount | null;
   identity: PortalIdentity | null;
+  recoveryStatus: "none" | "ready" | "invalid" | "complete";
+  requestPasswordReset: (email: string) => Promise<AccountActionResult>;
+  saveDisplayName: (name: string) => Promise<AccountActionResult>;
+  updateRecoveredPassword: (
+    password: string,
+    confirmation: string,
+  ) => Promise<AccountActionResult>;
   brands: Brand[];
   applications: SupplierApplication[];
   demoAccounts: PortalAccount[];

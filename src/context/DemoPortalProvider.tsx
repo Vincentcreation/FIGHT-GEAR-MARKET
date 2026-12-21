@@ -24,6 +24,11 @@ import {
 import type { Variant } from "@/lib/types";
 import { DEMO_BUYER } from "@/lib/delivery";
 import {
+  accountErrorMessage,
+  normalizeDisplayName,
+  readDisplayName,
+} from "@/lib/account-access";
+import {
   assertImportConflicts,
   prepareImportedDrafts,
   type CatalogImportProduct,
@@ -70,6 +75,7 @@ function approvedAccounts(
 const APPLICATIONS_KEY = "fgm-supplier-applications";
 const SESSION_KEY = "fgm-portal-session";
 const LISTINGS_KEY = "fgm-portal-listings";
+const PROFILES_KEY = "fgm-demo-profiles";
 
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -99,6 +105,7 @@ function uniqueSlug(base: string, existing: PortalListing[]): string {
 
 export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const [identity, setIdentity] = useState<PortalIdentity | null>(null);
+  const [profileNames, setProfileNames] = useState<Record<string, string>>({});
   const [applications, setApplications] = useState<SupplierApplication[]>([]);
   const latestApplications = useRef<SupplierApplication[]>([]);
   const [account, setAccount] = useState<PortalAccount | null>(null);
@@ -119,6 +126,20 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const savedProfiles = readJson<Record<string, unknown>>(PROFILES_KEY, {});
+    if (
+      savedProfiles &&
+      typeof savedProfiles === "object" &&
+      !Array.isArray(savedProfiles)
+    )
+      setProfileNames(
+        Object.fromEntries(
+          Object.entries(savedProfiles).map(([id, name]) => [
+            id,
+            readDisplayName(name),
+          ]),
+        ),
+      );
     const savedAccountId = readJson<string | null>(SESSION_KEY, null);
     const savedListings = readJson<PortalListing[]>(LISTINGS_KEY, []);
     const savedApplications = readJson<SupplierApplication[]>(
@@ -580,7 +601,32 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const value: PortalContextValue = {
     mode: "demo",
     signedIn: identity !== null,
-    identity,
+    identity: identity
+      ? { ...identity, displayName: profileNames[identity.id] ?? "" }
+      : null,
+    recoveryStatus: "none",
+    requestPasswordReset: async () => ({
+      ok: false,
+      message:
+        "Password recovery is available with connected accounts. No email is sent in the local demo.",
+    }),
+    updateRecoveredPassword: async () => ({
+      ok: false,
+      message: "Demo accounts do not use passwords.",
+    }),
+    saveDisplayName: async (value) => {
+      if (!identity)
+        return { ok: false, message: "Choose a demo account first." };
+      try {
+        const name = normalizeDisplayName(value);
+        const next = { ...profileNames, [identity.id]: name };
+        window.localStorage.setItem(PROFILES_KEY, JSON.stringify(next));
+        setProfileNames(next);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: accountErrorMessage(error, "profile") };
+      }
+    },
     brands,
     applications: applications.filter(
       (application) =>
