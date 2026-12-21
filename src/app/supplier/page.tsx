@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { PortalGate } from "@/components/PortalGate";
 import { usePortal } from "@/context/PortalContext";
-import { LISTING_STATUS_LABELS } from "@/lib/portal";
 import { OperationsDashboard } from "@/components/OperationsDashboard";
+import { SupplierCatalog } from "@/components/SupplierCatalog";
 
 function SupplierDashboard() {
-  const { account, listingsForCurrentSupplier, signOut, brands } = usePortal();
+  const { account, signOut, brands } = usePortal();
   const brand = account?.brandId
     ? brands.find((entry) => entry.id === account.brandId)
     : undefined;
@@ -51,34 +51,7 @@ function SupplierDashboard() {
       </div>
 
       <OperationsDashboard />
-      <h2 id="supplier-listings">Your products</h2>
-      {listingsForCurrentSupplier.length === 0 ? (
-        <div className="empty-state">
-          <h2>No listings yet</h2>
-          <p>
-            Start with a draft. It stays private until an admin publishes it.
-          </p>
-        </div>
-      ) : (
-        <ul className="listing-table">
-          {listingsForCurrentSupplier.map((listing) => (
-            <li key={listing.id}>
-              <div>
-                <p className="cart-lines__name">{listing.name}</p>
-                <p className="muted">
-                  {LISTING_STATUS_LABELS[listing.status]} · {listing.category}
-                </p>
-              </div>
-              <Link
-                href={`/supplier/products/${listing.id}`}
-                className="btn btn-secondary"
-              >
-                Open
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SupplierCatalog />
     </div>
   );
 }

@@ -42,6 +42,7 @@ npm run verify:support        # private support, return quantities and allowed r
 npm run verify:operations     # reporting periods, frozen rates, scope and gross demo totals
 npm run verify:account-access # profile validation, recovery windows and authenticated writes
 npm run verify:product-details # product facts, measurement units and variant/chart consistency
+npm run verify:supplier-catalog # scoped inventory filters, pagination and spreadsheet-safe CSV export
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -449,6 +450,51 @@ brand privacy, review locks, correction/approval, public read and stock-only
 updates. Demo and connected browser suites exercise the full editor/review/public
 journey at 375px and 1440px. Hosted-service validation and supplier authorization
 of the real facts, labels, measurement method and charts remain launch tasks.
+
+### Supplier catalog workspace
+
+The **Your products** section in `/supplier` searches loaded supplier listings by
+name, reference, category or variant SKU. Combine publication status, category,
+inventory and content filters; sort by update date, name, total stock or starting
+price. Results use ten-row client-side pages. Filter changes return to page one;
+account switches reset controls. The three overview figures describe all loaded
+listings for the current supplier, independently of filters. Public seed products
+are not supplier-created inventory.
+
+Inventory filters distinguish fully unavailable products, variants with 1–3 units
+and products with some unavailable variants. The content checklist checks for
+summary, description, photos, product facts, care/fit copy and a matching size guide
+for size-based products. It is an optional preparation aid, not publication approval,
+supplier verification or proof that a referenced photo is accessible. Missing a
+guide never borrows another listing's measurements. Existing editors and review
+rules still control all writes.
+
+**Export matching inventory CSV** downloads one row per variant across every
+matching loaded product, including results beyond the current page. The fixed
+fields are listing ID, name, category, status, variant label, SKU, USD price,
+stock and content gaps. It excludes other brands, review comments, image paths,
+applications, private contacts and customer/order data. UTF-8/BOM output supports
+quoted, multiline and international text. Formula-like text prefixes, including
+after whitespace, receive an apostrophe through Papa Parse's formula escaping.
+Import SKU columns as text in a spreadsheet if leading zeros must remain visible.
+
+This export is for inventory review; it is not the catalog import template and
+cannot update stock. Use **Import catalog CSV** and its dedicated template to
+create private drafts. Filters, sorting, paging and export are read-only.
+**Refresh catalog** reloads the existing authorized sources; source failures hide
+the catalog and export controls until recovery rather than exporting stale totals.
+
+The view and exports cover records loaded by the existing contexts. API row caps
+can constrain larger connected datasets; table paging does not load further server
+rows. Complete server pagination or server reporting remains necessary before
+claiming a complete large catalog inventory. No database migration, permission,
+hosted service or automatic stock update is introduced for this workspace.
+
+Unit tests cover supplier scope, content/stock checks, stable filters/sorts, paging,
+CSV round trips, formula escaping and private-field exclusion. Browser suites use
+disposable 23-product workspaces and verify page/reset behavior, actual CSV downloads
+across all matching pages, account isolation and 375px/1440px layouts. Connected
+tests also verify source-error recovery and zero marketplace API writes.
 
 ### Account settings and password recovery
 

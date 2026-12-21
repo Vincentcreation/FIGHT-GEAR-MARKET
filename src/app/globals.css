@@ -2431,3 +2431,27 @@ button:disabled {
   background-repeat: no-repeat;
   background-position: right .75rem center;
 }
+.supplier-catalog { display: grid; gap: 1rem; min-width: 0; margin-top: 1.5rem; }
+.supplier-catalog .section__head { align-items: end; margin-bottom: 0; }
+.supplier-catalog h2 { font-family: var(--font-display), sans-serif; font-size: 2rem; text-transform: uppercase; margin: 0; }
+.supplier-catalog-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: 0; }
+.supplier-catalog-metrics > div { border: 1px solid var(--line); background: white; padding: 1rem; min-width: 0; }
+.supplier-catalog-metrics dt { color: var(--muted); font-size: .9rem; }
+.supplier-catalog-metrics dd { margin: .35rem 0 0; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.supplier-catalog-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; padding: 1rem; background: var(--ivory); border: 1px solid var(--line); }
+.supplier-catalog-filters label { display: grid; gap: .35rem; min-width: 0; font-size: .9rem; font-weight: 600; }
+.supplier-catalog-filters input, .supplier-catalog-filters select { min-width: 0; width: 100%; min-height: 3rem; border: 1px solid var(--line); background-color: white; color: var(--ink); font: inherit; padding: .6rem .8rem; border-radius: var(--radius); }
+.supplier-catalog-filters select { appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23181817' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; }
+.supplier-catalog-result { margin: 0; font-weight: 600; }
+.supplier-catalog-list > li > div { min-width: 0; }
+.supplier-catalog-list .cart-lines__name { overflow-wrap: anywhere; }
+.supplier-catalog-list .catalog-content-checklist li { display: list-item; border: 0; padding: 0; margin: .25rem 0; background: transparent; font-size: .9rem; }
+.catalog-content-checklist ul { padding-left: 1.1rem; }
+.catalog-content-checklist summary { color: var(--brick); cursor: pointer; font-size: .9rem; }
+.supplier-catalog-pagination { justify-content: center; }
+@media (max-width: 720px) {
+  .supplier-catalog-filters { grid-template-columns: 1fr; }
+  .supplier-catalog-metrics { grid-template-columns: 1fr; }
+  .supplier-catalog .section__head { align-items: start; }
+  .supplier-catalog-pagination { justify-content: start; }
+}
