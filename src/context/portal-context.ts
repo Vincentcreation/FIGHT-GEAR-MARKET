@@ -16,7 +16,8 @@ export type DraftInput = Pick<
   "name" | "summary" | "description" | "category" | "color"
 >;
 export type DraftPatch = Partial<
-  DraftInput & Pick<PortalListing, "variants" | "variantKind" | "images">
+  DraftInput &
+    Pick<PortalListing, "variants" | "variantKind" | "images" | "details">
 >;
 
 export type PortalContextValue = {

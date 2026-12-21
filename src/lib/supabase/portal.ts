@@ -11,6 +11,7 @@ import type { DraftInput, DraftPatch } from "@/context/portal-context";
 import type { Brand, Product } from "@/lib/types";
 import { toApplication, type ApplicationRow } from "./applications";
 import type { SupplierApplication } from "@/lib/supplier-applications";
+import { normalizeProductDetails } from "@/lib/product-details";
 import {
   PHOTO_BUCKET,
   MAX_PHOTOS,
@@ -35,6 +36,7 @@ type ListingRow = {
   variant_kind: Product["variantKind"];
   variants: Product["variants"];
   images?: Product["images"];
+  details?: Product["details"];
   status: PortalListing["status"];
   revision: number;
   created_at: string;
@@ -64,6 +66,7 @@ function toListing(row: ListingRow, note?: string): PortalListing {
     variantKind: row.variant_kind,
     variants: row.variants,
     images: row.images ?? [],
+    details: normalizeProductDetails(row.details, row.variants),
     status: row.status,
     revision: row.revision,
     createdAt: row.created_at,
@@ -216,6 +219,10 @@ export async function saveDraft(
   const images = patch.images ?? current.images ?? [];
   validateVariants(variants);
   validateImages(current.id, current.brandId, images);
+  const details = normalizeProductDetails(
+    patch.details ?? current.details,
+    variants,
+  );
   const { data, error } = await client
     .from("marketplace_listings")
     .update({
@@ -227,6 +234,7 @@ export async function saveDraft(
       variant_kind: variantKind,
       variants,
       images,
+      details,
     })
     .eq("id", current.id)
     .eq("revision", current.revision)

@@ -1,12 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMarketplace } from "@/context/MarketplaceContext";
 import { formatUsd } from "@/lib/money";
 import type { Product } from "@/lib/types";
 
-export function AddToCartForm({ product }: { product: Product }) {
+export function AddToCartForm({
+  product,
+  onVariantChange,
+}: {
+  product: Product;
+  onVariantChange?: (label: string) => void;
+}) {
   const router = useRouter();
   const { addToCart, cart } = useMarketplace();
   const [variantId, setVariantId] = useState(
@@ -28,6 +34,9 @@ export function AddToCartForm({ product }: { product: Product }) {
       (item) =>
         item.productId === product.id && item.variantId === selected?.id,
     )?.quantity ?? 0;
+  useEffect(() => {
+    if (selected && onVariantChange) onVariantChange(selected.label);
+  }, [selected, onVariantChange]);
   const remaining = Math.max(0, (selected?.stock ?? 0) - alreadyInCart);
   const canAdd =
     !!selected &&

@@ -1,5 +1,6 @@
 import { DEMO_CATEGORY_IMAGES } from "@/lib/catalog-browse";
 import type { Brand, Product } from "@/lib/types";
+import type { ProductDetails, ProductSizeGuide } from "@/lib/types";
 
 export const brands: Brand[] = [
   {
@@ -677,12 +678,74 @@ const extendedProducts: Product[] = [
   },
 ];
 
+function illustrativeDetails(product: Product): ProductDetails {
+  const columns: ProductSizeGuide["columns"] =
+    product.category === "gis"
+      ? [
+          { name: "Jacket length", unit: "cm" },
+          { name: "Trouser length", unit: "cm" },
+        ]
+      : product.category === "rashguards"
+        ? [
+            { name: "Chest width", unit: "cm" },
+            { name: "Body length", unit: "cm" },
+          ]
+        : product.category === "shorts"
+          ? [
+              { name: "Relaxed waist", unit: "cm" },
+              { name: "Outer length", unit: "cm" },
+            ]
+          : [{ name: "Pad length", unit: "cm" }];
+  const start =
+    product.category === "gis"
+      ? [70, 92]
+      : product.category === "rashguards"
+        ? [42, 62]
+        : product.category === "shorts"
+          ? [64, 33]
+          : [30];
+  return {
+    specifications: [
+      { label: "Collection", value: "Fictional FGM demo collection" },
+      {
+        label: "Product type",
+        value:
+          product.category === "gis"
+            ? "Two-piece training gi sample"
+            : "Training equipment sample",
+      },
+    ],
+    careInstructions:
+      "Sample care copy. Follow the actual supplier’s confirmed washing, drying and storage instructions before using a real product.",
+    fitNotes:
+      "This fictional listing demonstrates product-specific fit information. Confirm actual measurements and intended use with the supplier.",
+    sizeGuide:
+      product.variantKind === "size"
+        ? {
+            basis: "product",
+            columns,
+            instructions:
+              product.category === "shin-guards"
+                ? "Sample pad lengths measured along the front. These numbers illustrate the chart only."
+                : "Sample measurements with the garment laid flat. Relaxed waist is the sample waistband circumference; chest width is measured across the front. These numbers illustrate the chart only.",
+            rows: [
+              ...new Set(product.variants.map((variant) => variant.label)),
+            ].map((label, index) => ({
+              label,
+              values: start.map((value) => String(value + index * 4)),
+            })),
+          }
+        : null,
+  };
+}
+
 export const products: Product[] = [
   ...originalProducts,
   ...extendedProducts,
 ].map((product) => ({
   ...product,
   demoImage: DEMO_CATEGORY_IMAGES[product.category],
+  details: illustrativeDetails(product),
 }));
 
 export function getBrandById(id: string) {

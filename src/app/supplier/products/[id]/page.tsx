@@ -15,6 +15,8 @@ import type { DraftInput } from "@/context/portal-context";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import type { Variant } from "@/lib/types";
 import { ProductInputError, validateVariants } from "@/lib/product-validation";
+import { normalizeProductDetails } from "@/lib/product-details";
+import { ProductDetailsEditor } from "@/components/ProductDetailsEditor";
 
 type VariantFields = Omit<Variant, "priceUsd" | "stock"> & {
   priceUsd: string;
@@ -53,6 +55,9 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
   const [variants, setVariants] = useState(() =>
     variantFields(listing.variants),
   );
+  const [details, setDetails] = useState(() =>
+    normalizeProductDetails(listing.details, listing.variants),
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const editable = listing.status === "draft" || listing.status === "rejected";
@@ -60,6 +65,10 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
     JSON.stringify(variants) !==
     JSON.stringify(variantFields(listing.variants));
   const dirty =
+    JSON.stringify(details) !==
+      JSON.stringify(
+        normalizeProductDetails(listing.details, listing.variants),
+      ) ||
     variantsDirty ||
     Object.entries(fields).some(
       ([key, value]) => value !== listing[key as keyof DraftInput],
@@ -73,15 +82,21 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
       return;
     }
     let parsed: Variant[];
+    let parsedDetails;
     try {
       parsed = parseVariants(variants);
+      parsedDetails = normalizeProductDetails(details, parsed);
     } catch (error) {
       setMessage((error as Error).message);
       return;
     }
     setBusy(true);
     const saved = dirty
-      ? await updateDraft(listing.id, { ...fields, variants: parsed })
+      ? await updateDraft(listing.id, {
+          ...fields,
+          variants: parsed,
+          details: parsedDetails,
+        })
       : listing;
     if (!saved) {
       setMessage("Could not save this draft. Check the listing and try again.");
@@ -95,6 +110,7 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
       description: saved.description,
     });
     setVariants(variantFields(saved.variants));
+    setDetails(normalizeProductDetails(saved.details, saved.variants));
     const updated = submit ? await submitForReview(listing.id) : saved;
     if (!updated) setMessage("Could not submit this listing.");
     else setMessage(submit ? "Submitted for admin review." : "Draft saved.");
@@ -208,6 +224,7 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
               const category = event.target.value as DraftInput["category"];
               setFields({ ...fields, category });
               setVariants(variantFields(defaultVariantsForCategory(category)));
+              setDetails({ ...details, sizeGuide: null });
             }}
           >
             {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -219,7 +236,8 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
         </label>
         {editable ? (
           <p className="muted">
-            Changing category resets the default variants.
+            Changing category resets the default variants and clears the size
+            guide.
           </p>
         ) : null}
         <section aria-labelledby="variants-title">
@@ -353,6 +371,12 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
             </button>
           ) : null}
         </section>
+        <ProductDetailsEditor
+          value={details}
+          onChange={setDetails}
+          labels={variants.map((variant) => variant.label)}
+          disabled={!editable || busy}
+        />
         {editable ? (
           <button
             type="submit"

@@ -9,6 +9,7 @@ import { LISTING_STATUS_LABELS } from "@/lib/portal";
 import { formatUsd } from "@/lib/money";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { OperationsDashboard } from "@/components/OperationsDashboard";
+import { ProductDetailsView } from "@/components/ProductDetailsView";
 
 function AdminReviewBoard() {
   const { pendingReviews, listings, reviewListing, signOut, brands } =
@@ -73,6 +74,7 @@ function AdminReviewBoard() {
                       <summary>Review product details</summary>
                       <p>{listing.summary}</p>
                       <p>{listing.description}</p>
+                      <ProductDetailsView product={listing} />
                       <div className="photo-editor">
                         {(listing.images ?? []).map((image) => (
                           <ProductPhoto

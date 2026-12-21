@@ -23,6 +23,7 @@ import {
 } from "@/lib/product-validation";
 import type { Variant } from "@/lib/types";
 import { DEMO_BUYER } from "@/lib/delivery";
+import { normalizeProductDetails } from "@/lib/product-details";
 import {
   accountErrorMessage,
   normalizeDisplayName,
@@ -269,6 +270,10 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
       try {
         validateVariants(updated.variants);
         validateImages(updated.id, updated.brandId, updated.images ?? []);
+        updated.details = normalizeProductDetails(
+          updated.details,
+          updated.variants,
+        );
         setError(null);
       } catch (error) {
         setError(

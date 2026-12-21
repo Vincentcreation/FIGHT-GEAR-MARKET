@@ -41,6 +41,7 @@ npm run verify:delivery-flow  # buyer/supplier demo journey at 375px and 1440px
 npm run verify:support        # private support, return quantities and allowed role transitions
 npm run verify:operations     # reporting periods, frozen rates, scope and gross demo totals
 npm run verify:account-access # profile validation, recovery windows and authenticated writes
+npm run verify:product-details # product facts, measurement units and variant/chart consistency
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -409,6 +410,45 @@ API row limits can constrain larger datasets; dashboard table pagination does
 not fetch further server rows. Before reporting on a large live dataset, add
 complete server pagination or transaction-consistent server aggregates and
 verify coverage. This preview is not a complete financial reporting system.
+
+### Product specifications, care and size guides
+
+Supplier draft editors include optional **Specifications, care & sizing** fields.
+Add up to eight labeled facts, multiline care/fit copy and a product-specific size
+guide. Each guide identifies **body** or **product** measurements, has one to four
+named columns with explicit cm/in/kg/lb units, and one row per distinct current
+variant label (up to 100). Values are source text, including ranges; FGM does not
+infer body measurements, convert units or recommend a size automatically.
+
+Saving validates the complete chart. Missing cells, duplicate facts/columns,
+missing/extra size rows, unsupported units and oversized fields block the save.
+After changing variant labels, **Use current variant labels** preserves matching
+measurements, removes obsolete rows and adds empty rows for new labels. Review
+the resulting chart before saving. Changing category resets variants and clears
+the chart. Disabling the guide keeps specifications, care and fit notes.
+
+Admins see the complete content under **Review product details** before approval.
+The public product page shows the reviewed facts, care and fit information, the
+measurement basis/units, and a highlight for the selected variant's row. Wide
+tables scroll inside their region on mobile. Missing charts have an explicit
+fallback and never borrow measurements from another listing or a generic brand
+chart. The fictional seed charts are clearly labeled illustrative demo data;
+supplier/connected products receive no automatic seed measurements.
+
+The new local migration adds a JSONB `details` column with a server-side validation
+constraint. Legacy rows default to empty details. Existing supplier/admin RLS,
+revision checks and whole-row guards cover this content: pending or published
+copy cannot be edited by a supplier, and admin review cannot rewrite the facts.
+Stock-only updates preserve reviewed specifications and measurements. CSV import
+continues to create drafts without this optional metadata; complete it in the
+editor after import. No hosted database or service was changed.
+
+Unit tests cover payload bounds, explicit units, source immutability and complete
+variant coverage. Isolated PostgreSQL checks exercise direct invalid writes,
+brand privacy, review locks, correction/approval, public read and stock-only
+updates. Demo and connected browser suites exercise the full editor/review/public
+journey at 375px and 1440px. Hosted-service validation and supplier authorization
+of the real facts, labels, measurement method and charts remain launch tasks.
 
 ### Account settings and password recovery
 

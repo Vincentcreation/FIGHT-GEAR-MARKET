@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { verifySupportDatabase } from "./lib/verify-support-database.mjs";
+import { verifyProductDetailsDatabase } from "./lib/verify-product-details-database.mjs";
 
 const db = new PGlite();
 const users = {
@@ -1444,6 +1445,16 @@ try {
     deliveryCreate,
     deliveryAction,
     cancelId,
+  });
+
+  await verifyProductDetailsDatabase({
+    db,
+    supplier,
+    other,
+    admin,
+    anon,
+    ok,
+    denied,
   });
 
   const permissions = await db.query(`select

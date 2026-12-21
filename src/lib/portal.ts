@@ -4,10 +4,7 @@ import type { Brand, Category, Product, Variant } from "@/lib/types";
 export type PortalRole = "admin" | "supplier";
 
 export type ListingStatus =
-  | "draft"
-  | "pending_review"
-  | "published"
-  | "rejected";
+  "draft" | "pending_review" | "published" | "rejected";
 
 export type PortalAccount = {
   id: string;
@@ -147,5 +144,6 @@ export function listingToProduct(listing: PortalListing): Product {
     variants: listing.variants,
     color: listing.color,
     images: listing.images ?? [],
+    details: listing.details,
   };
 }

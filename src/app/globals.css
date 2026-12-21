@@ -2396,3 +2396,31 @@ button:disabled {
   .account-settings-grid { grid-template-columns: 1fr; }
   .account-access-page .action-row { align-items: stretch; }
 }
+.product-details-content { display: grid; gap: 1.4rem; margin: 1.5rem 0; }
+.product-details-content h2, .product-details-editor h2 { font-family: var(--font-display), sans-serif; font-size: 1.5rem; text-transform: uppercase; margin: 0 0 .6rem; }
+.product-specifications { margin: 0; }
+.product-specifications > div { display: grid; grid-template-columns: minmax(7rem, .65fr) 1fr; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.product-specifications dt { color: var(--muted); }
+.product-specifications dd { margin: 0; overflow-wrap: anywhere; }
+.preserve-lines { white-space: pre-line; overflow-wrap: anywhere; }
+.size-guide-link { display: inline-block; margin-bottom: .8rem; font-weight: 600; }
+.product-size-fit { scroll-margin-top: 7rem; }
+.measurement-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); margin-top: 1rem; }
+.measurement-table table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.measurement-table caption { text-align: left; padding: .8rem; font-weight: 600; }
+.measurement-table th, .measurement-table td { padding: .8rem; border-top: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; min-width: 6rem; }
+.measurement-table thead { background: var(--ivory); }
+.measurement-table [data-selected="true"] { background: #f9eded; }
+.selected-size-label { display: block; color: var(--brick); font-size: .8rem; }
+.product-details-editor { display: grid; gap: 1rem; min-width: 0; padding: 1rem; border: 1px solid var(--line); }
+.product-details-editor legend { font-weight: 600; padding: 0 .4rem; }
+.product-details-editor section, .size-guide-editor { display: grid; gap: 1rem; min-width: 0; }
+.specification-editor-row, .measurement-editor-row { display: grid; grid-template-columns: 1fr 1.5fr auto; align-items: end; gap: .8rem; }
+.measurement-editor-row { grid-template-columns: 1.5fr minmax(5rem, .5fr) auto; }
+.measurement-table input { min-width: 7rem; }
+.measurement-editor-row select { min-height: 2.8rem; }
+@media (max-width: 720px) {
+  .specification-editor-row, .measurement-editor-row { grid-template-columns: 1fr; }
+  .product-specifications > div { grid-template-columns: 1fr; gap: .2rem; }
+}
+.product-purchase-panel, .product-details-content, .listing-table > li > div:first-child { min-width: 0; }

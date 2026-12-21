@@ -29,7 +29,7 @@ const items = [
   [
     "Real supplier catalog",
     "Sample data",
-    "Replace fictional brands and illustrations with authorized listings, size charts and confirmed stock.",
+    "Replace fictional brands, illustrations and sample measurements. Complete product facts, care and product-specific size guides in supplier drafts with authorized supplier data.",
   ],
   [
     "Commercial agreements",

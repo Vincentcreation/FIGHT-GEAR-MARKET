@@ -1,10 +1,5 @@
 export type Category =
-  | "gloves"
-  | "shorts"
-  | "hand-wraps"
-  | "shin-guards"
-  | "gis"
-  | "rashguards";
+  "gloves" | "shorts" | "hand-wraps" | "shin-guards" | "gis" | "rashguards";
 
 export type Brand = {
   id: string;
@@ -30,6 +25,20 @@ export type ProductImage = {
   alt: string;
 };
 
+export type MeasurementUnit = "cm" | "in" | "kg" | "lb";
+export type ProductSizeGuide = {
+  basis: "body" | "product";
+  instructions: string;
+  columns: Array<{ name: string; unit: MeasurementUnit }>;
+  rows: Array<{ label: string; values: string[] }>;
+};
+export type ProductDetails = {
+  specifications: Array<{ label: string; value: string }>;
+  careInstructions: string;
+  fitNotes: string;
+  sizeGuide: ProductSizeGuide | null;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -42,6 +51,7 @@ export type Product = {
   variants: Variant[];
   color: string;
   images?: ProductImage[];
+  details?: ProductDetails;
   /** Local illustrative image for the fictional seed catalog only. */
   demoImage?: string;
 };
