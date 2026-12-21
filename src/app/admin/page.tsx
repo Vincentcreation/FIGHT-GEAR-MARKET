@@ -10,10 +10,17 @@ import { formatUsd } from "@/lib/money";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { OperationsDashboard } from "@/components/OperationsDashboard";
 import { ProductDetailsView } from "@/components/ProductDetailsView";
+import { ListingChangeQueue } from "@/components/ListingChangeQueue";
 
 function AdminReviewBoard() {
-  const { pendingReviews, listings, reviewListing, signOut, brands } =
-    usePortal();
+  const {
+    pendingReviews,
+    listings,
+    listingChanges,
+    reviewListing,
+    signOut,
+    brands,
+  } = usePortal();
 
   return (
     <div className="portal-page">
@@ -42,11 +49,21 @@ function AdminReviewBoard() {
         <Link href="/admin/support" className="btn btn-secondary">
           Customer support
         </Link>
+        <a href="#content-review" className="btn btn-secondary">
+          Content updates (
+          {
+            listingChanges.filter(
+              (change) => change.status === "pending_review",
+            ).length
+          }
+          )
+        </a>
       </div>
 
       <OperationsDashboard />
       <LaunchPreparation />
       <SupplierApplicationQueue />
+      <ListingChangeQueue />
       <section className="section" id="publication-review">
         <div className="section__head">
           <h2>Pending review</h2>

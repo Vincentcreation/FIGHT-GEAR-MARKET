@@ -12,6 +12,8 @@ import type { Brand, Product } from "@/lib/types";
 import { toApplication, type ApplicationRow } from "./applications";
 import type { SupplierApplication } from "@/lib/supplier-applications";
 import { normalizeProductDetails } from "@/lib/product-details";
+import { toListingChange, type ListingChangeRow } from "./listing-changes";
+import type { ListingChange } from "../listing-changes";
 import {
   PHOTO_BUCKET,
   MAX_PHOTOS,
@@ -39,6 +41,7 @@ type ListingRow = {
   details?: Product["details"];
   status: PortalListing["status"];
   revision: number;
+  content_version?: number;
   created_at: string;
   updated_at: string;
   submitted_at: string | null;
@@ -51,6 +54,7 @@ export type PortalSnapshot = {
   products: Product[];
   brands: Brand[];
   applications: SupplierApplication[];
+  listingChanges: ListingChange[];
 };
 
 function toListing(row: ListingRow, note?: string): PortalListing {
@@ -69,6 +73,7 @@ function toListing(row: ListingRow, note?: string): PortalListing {
     details: normalizeProductDetails(row.details, row.variants),
     status: row.status,
     revision: row.revision,
+    contentVersion: row.content_version ?? 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     submittedAt: row.submitted_at ?? undefined,
@@ -130,10 +135,20 @@ export async function readPortal(
     if (result.error) throw result.error;
     applications = (result.data as ApplicationRow[]).map(toApplication);
   }
+  let listingChanges: ListingChange[] = [];
+  if (account) {
+    const result = await client
+      .from("marketplace_listing_changes")
+      .select("*")
+      .order("updated_at", { ascending: false });
+    if (result.error) throw result.error;
+    listingChanges = (result.data as ListingChangeRow[]).map(toListingChange);
+  }
   return {
     account,
     brands: brands.data as Brand[],
     applications,
+    listingChanges,
     listings: listings.filter(
       (listing) =>
         account?.role === "admin" || listing.brandId === account?.brandId,

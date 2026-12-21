@@ -241,6 +241,7 @@ async function api(route) {
         .map((item) => ({ listing_id: item.id, note: notes.get(item.id) })),
     );
   }
+  if (url.pathname === "/rest/v1/marketplace_listing_changes") return reply([]);
   const single = (row) =>
     request.headers().accept?.includes("vnd.pgrst.object")
       ? reply(row)

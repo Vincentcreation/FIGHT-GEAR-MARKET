@@ -40,6 +40,11 @@ import { PortalContext, type PortalContextValue } from "./portal-context";
 import type { PortalListing } from "@/lib/portal";
 import { ProductInputError } from "@/lib/product-validation";
 import {
+  createContentUpdate,
+  advanceContentUpdate,
+} from "@/lib/supabase/listing-changes";
+import type { ListingChange } from "@/lib/listing-changes";
+import {
   assertImportConflicts,
   prepareImportedDrafts,
   type CatalogImportProduct,
@@ -59,6 +64,7 @@ const emptySnapshot: PortalSnapshot = {
   products: [],
   brands: [],
   applications: [],
+  listingChanges: [],
 };
 
 export function SupabasePortalProvider({ children }: { children: ReactNode }) {
@@ -224,6 +230,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
               account: null,
               listings: [],
               applications: [],
+              listingChanges: [],
             };
             setSnapshot(latest.current);
             setHydrated(false);
@@ -507,6 +514,39 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function mutateContentUpdate(operation: () => Promise<ListingChange>) {
+    const owner = userId.current;
+    if (writing.current || !owner || !latest.current.account) return null;
+    writing.current = true;
+    ++version.current;
+    setError(null);
+    try {
+      const result = await operation();
+      if (!mounted.current || owner !== userId.current) return null;
+      const request = ++version.current;
+      const fresh = await readPortal(getBrowserSupabase(), owner);
+      if (
+        !mounted.current ||
+        owner !== userId.current ||
+        request !== version.current
+      )
+        return null;
+      latest.current = fresh;
+      setSnapshot(fresh);
+      return result;
+    } catch (error) {
+      if (mounted.current && owner === userId.current)
+        setError(
+          error instanceof ProductInputError
+            ? error.message
+            : "The content update could not be confirmed. Refresh and check its status before retrying.",
+        );
+      return null;
+    } finally {
+      writing.current = false;
+    }
+  }
+
   async function signUpWithPassword(
     email: string,
     password: string,
@@ -576,6 +616,15 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
         ),
       ),
     listings,
+    listingChanges: snapshot.listingChanges,
+    createContentUpdate: (listingId, id) =>
+      mutateContentUpdate(() =>
+        createContentUpdate(getBrowserSupabase(), listingId, id),
+      ),
+    advanceContentUpdate: (id, revision, action, data) =>
+      mutateContentUpdate(() =>
+        advanceContentUpdate(getBrowserSupabase(), id, revision, action, data),
+      ),
     publishedProducts: products,
     catalogProducts: products,
     signIn: () => {},

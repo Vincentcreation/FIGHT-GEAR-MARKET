@@ -25,6 +25,14 @@ import type { Variant } from "@/lib/types";
 import { DEMO_BUYER } from "@/lib/delivery";
 import { normalizeProductDetails } from "@/lib/product-details";
 import {
+  activeListingChange,
+  advanceListingChange,
+  createListingChange,
+  type ListingChange,
+  type ListingChangeAction,
+  type ListingContent,
+} from "@/lib/listing-changes";
+import {
   accountErrorMessage,
   normalizeDisplayName,
   readDisplayName,
@@ -77,6 +85,10 @@ const APPLICATIONS_KEY = "fgm-supplier-applications";
 const SESSION_KEY = "fgm-portal-session";
 const LISTINGS_KEY = "fgm-portal-listings";
 const PROFILES_KEY = "fgm-demo-profiles";
+// Once content updates are used, one browser write commits both the private
+// proposal and the public listing. Legacy demo sessions migrate on first use.
+const WORKSPACE_KEY = "fgm-content-workspace";
+type ContentWorkspace = { listings: PortalListing[]; changes: ListingChange[] };
 
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -111,6 +123,9 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const latestApplications = useRef<SupplierApplication[]>([]);
   const [account, setAccount] = useState<PortalAccount | null>(null);
   const [listings, setListings] = useState<PortalListing[]>([]);
+  const [listingChanges, setListingChanges] = useState<ListingChange[]>([]);
+  const latestChanges = useRef<ListingChange[]>([]);
+  const contentWorkspace = useRef(false);
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latestListings = useRef<PortalListing[]>([]);
@@ -142,7 +157,12 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
         ),
       );
     const savedAccountId = readJson<string | null>(SESSION_KEY, null);
-    const savedListings = readJson<PortalListing[]>(LISTINGS_KEY, []);
+    const workspace = readJson<ContentWorkspace | null>(WORKSPACE_KEY, null);
+    contentWorkspace.current = !!workspace;
+    const savedListings =
+      workspace?.listings ?? readJson<PortalListing[]>(LISTINGS_KEY, []);
+    latestChanges.current = workspace?.changes ?? [];
+    setListingChanges(latestChanges.current);
     const savedApplications = readJson<SupplierApplication[]>(
       APPLICATIONS_KEY,
       [],
@@ -177,7 +197,12 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
+    if (contentWorkspace.current)
+      window.localStorage.setItem(
+        WORKSPACE_KEY,
+        JSON.stringify({ listings, changes: latestChanges.current }),
+      );
+    else window.localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
   }, [listings, hydrated]);
 
   useEffect(() => {
@@ -603,6 +628,100 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  function commitContentWorkspace(
+    changes: ListingChange[],
+    nextListings: PortalListing[],
+  ) {
+    window.localStorage.setItem(
+      WORKSPACE_KEY,
+      JSON.stringify({ changes, listings: nextListings }),
+    );
+    contentWorkspace.current = true;
+    latestChanges.current = changes;
+    latestListings.current = nextListings;
+    setListingChanges(changes);
+    setListings(nextListings);
+  }
+  async function createContentUpdate(listingId: string, id: string) {
+    setError(null);
+    try {
+      const listing = latestListings.current.find(
+        (item) => item.id === listingId,
+      );
+      if (!listing)
+        throw new ProductInputError("Published product unavailable.");
+      if (
+        latestChanges.current.some(
+          (item) =>
+            item.id === id ||
+            (item.listingId === listingId && activeListingChange(item)),
+        )
+      )
+        throw new ProductInputError(
+          "An update already exists. Refresh to continue it.",
+        );
+      const change = createListingChange(
+        id,
+        listing,
+        account,
+        new Date().toISOString(),
+      );
+      commitContentWorkspace(
+        [change, ...latestChanges.current],
+        latestListings.current,
+      );
+      return change;
+    } catch (error) {
+      setError(
+        error instanceof ProductInputError
+          ? error.message
+          : "Could not save this content update in this browser.",
+      );
+      return null;
+    }
+  }
+  async function advanceContentUpdate(
+    id: string,
+    revision: number,
+    action: ListingChangeAction,
+    data: { content?: ListingContent; note?: string } = {},
+  ) {
+    setError(null);
+    try {
+      const change = latestChanges.current.find((item) => item.id === id);
+      const listing = latestListings.current.find(
+        (item) => item.id === change?.listingId,
+      );
+      if (!change || !listing)
+        throw new ProductInputError("Content update unavailable.");
+      const next = advanceListingChange({
+        account,
+        change,
+        listing,
+        revision,
+        action,
+        ...data,
+        now: new Date().toISOString(),
+      });
+      commitContentWorkspace(
+        latestChanges.current.map((item) =>
+          item.id === id ? next.change : item,
+        ),
+        latestListings.current.map((item) =>
+          item.id === listing.id ? next.listing : item,
+        ),
+      );
+      return next.change;
+    } catch (error) {
+      setError(
+        error instanceof ProductInputError
+          ? error.message
+          : "Could not save this content update in this browser.",
+      );
+      return null;
+    }
+  }
+
   const value: PortalContextValue = {
     mode: "demo",
     signedIn: identity !== null,
@@ -660,7 +779,12 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     error,
     signInWithPassword: async () => false,
     refresh: () => {
-      const saved = readJson<PortalListing[]>(LISTINGS_KEY, []);
+      const workspace = readJson<ContentWorkspace | null>(WORKSPACE_KEY, null);
+      contentWorkspace.current = !!workspace;
+      latestChanges.current = workspace?.changes ?? [];
+      setListingChanges(latestChanges.current);
+      const saved =
+        workspace?.listings ?? readJson<PortalListing[]>(LISTINGS_KEY, []);
       latestListings.current = saved;
       setListings(saved);
       const savedApplications = readJson<SupplierApplication[]>(
@@ -681,6 +805,13 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     hydrated,
     account,
     listings,
+    listingChanges: listingChanges.filter(
+      (change) =>
+        account?.role === "admin" ||
+        (account?.role === "supplier" && account.brandId === change.brandId),
+    ),
+    createContentUpdate,
+    advanceContentUpdate,
     publishedProducts,
     catalogProducts,
     signIn,

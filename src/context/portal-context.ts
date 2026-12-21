@@ -6,6 +6,11 @@ import type { Brand, Product, Variant } from "@/lib/types";
 import type { CatalogImportProduct } from "@/lib/catalog-import";
 import type { AccountActionResult } from "@/lib/account-access";
 import type {
+  ListingChange,
+  ListingChangeAction,
+  ListingContent,
+} from "@/lib/listing-changes";
+import type {
   PortalIdentity,
   SupplierApplication,
   SupplierApplicationInput,
@@ -55,6 +60,17 @@ export type PortalContextValue = {
     note: string,
   ) => Promise<SupplierApplication | null>;
   listings: PortalListing[];
+  listingChanges: ListingChange[];
+  createContentUpdate: (
+    listingId: string,
+    id: string,
+  ) => Promise<ListingChange | null>;
+  advanceContentUpdate: (
+    id: string,
+    revision: number,
+    action: ListingChangeAction,
+    data?: { content?: ListingContent; note?: string },
+  ) => Promise<ListingChange | null>;
   publishedProducts: Product[];
   catalogProducts: Product[];
   signIn: (accountId: string) => void;

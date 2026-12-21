@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { verifyContentUpdatesBrowser } from "./lib/verify-content-updates-browser.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
 const connected = process.env.NEXT_PUBLIC_FGM_DATA_MODE === "supabase";
@@ -49,6 +50,13 @@ const brands = [
   },
 ];
 const listings = [];
+const fixture = { changes: [], dropCreateAck: false, dropApproveAck: false };
+const content = (row) => ({
+  name: row.name,
+  summary: row.summary,
+  description: row.description,
+  details: row.details,
+});
 let writes = 0;
 let activePage;
 const user = (account) => ({
@@ -126,6 +134,7 @@ async function api(route) {
         images: [],
         status: "draft",
         revision: 1,
+        content_version: 1,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         submitted_at: null,
@@ -165,6 +174,116 @@ async function api(route) {
       revision: row.revision + 1,
       reviewed_at: new Date().toISOString(),
     });
+    return single(row);
+  }
+  if (url.pathname === "/rest/v1/marketplace_listing_changes") {
+    assert(
+      account?.role,
+      "Only portal accounts load private content proposals",
+    );
+    return reply(
+      fixture.changes.filter(
+        (row) => account.role === "admin" || row.brand_id === account.brand_id,
+      ),
+    );
+  }
+  if (url.pathname === "/rest/v1/rpc/create_listing_change") {
+    writes++;
+    const input = req.postDataJSON(),
+      listing = listings.find((item) => item.id === input.p_listing_id);
+    assert.equal(account?.role, "supplier");
+    assert.equal(listing?.status, "published");
+    assert.equal(listing.brand_id, account.brand_id);
+    assert(
+      !fixture.changes.some(
+        (row) =>
+          row.id === input.p_id ||
+          (row.listing_id === listing.id &&
+            ["draft", "pending_review", "rejected"].includes(row.status)),
+      ),
+    );
+    const now = new Date().toISOString();
+    const row = {
+      id: input.p_id,
+      listing_id: listing.id,
+      brand_id: listing.brand_id,
+      created_by: account.user_id,
+      base_content_version: listing.content_version,
+      base_content: structuredClone(content(listing)),
+      proposed_content: structuredClone(content(listing)),
+      status: "draft",
+      revision: 1,
+      review_note: "",
+      reviewed_by: null,
+      created_at: now,
+      updated_at: now,
+      submitted_at: null,
+      reviewed_at: null,
+    };
+    fixture.changes.push(row);
+    if (fixture.dropCreateAck) {
+      fixture.dropCreateAck = false;
+      return reply({ message: "Fixture response lost after commit" }, 503);
+    }
+    return single(row);
+  }
+  if (url.pathname === "/rest/v1/rpc/advance_listing_change") {
+    writes++;
+    const input = req.postDataJSON(),
+      row = fixture.changes.find((item) => item.id === input.p_id),
+      listing = listings.find((item) => item.id === row?.listing_id);
+    assert(row && listing && row.revision === input.p_revision);
+    const now = new Date().toISOString(),
+      data = input.p_data;
+    assert(["draft", "pending_review", "rejected"].includes(row.status));
+    if (["save", "submit", "withdraw"].includes(input.p_action)) {
+      assert.equal(account?.role, "supplier");
+      assert.equal(row.brand_id, account.brand_id);
+      if (input.p_action === "withdraw") row.status = "withdrawn";
+      else {
+        assert(["draft", "rejected"].includes(row.status));
+        if (input.p_action === "save") {
+          assert.deepEqual(Object.keys(data), ["content"]);
+          assert.deepEqual(Object.keys(data.content).sort(), [
+            "description",
+            "details",
+            "name",
+            "summary",
+          ]);
+          row.proposed_content = structuredClone(data.content);
+        } else {
+          assert.notDeepEqual(row.proposed_content, row.base_content);
+          row.status = "pending_review";
+          row.submitted_at = now;
+        }
+      }
+    } else {
+      assert.equal(account?.role, "admin");
+      assert.equal(row.status, "pending_review");
+      assert.equal(row.base_content_version, listing.content_version);
+      assert.deepEqual(row.base_content, content(listing));
+      assert(["approve", "reject"].includes(input.p_action));
+      row.review_note = data.note ?? "";
+      row.reviewed_by = account.user_id;
+      row.reviewed_at = now;
+      if (input.p_action === "approve") {
+        Object.assign(listing, structuredClone(row.proposed_content), {
+          content_version: listing.content_version + 1,
+          revision: listing.revision + 1,
+          updated_at: now,
+        });
+        row.status = "applied";
+      } else {
+        assert(data.note.trim());
+        row.status = "rejected";
+      }
+    }
+    row.revision++;
+    row.updated_at = now;
+    if (input.p_action === "approve" && fixture.dropApproveAck) {
+      fixture.dropApproveAck = false;
+      return reply({ message: "Fixture response lost after commit" }, 503);
+    }
     return single(row);
   }
   if (url.pathname.startsWith("/rest/v1/") && method === "GET")
@@ -396,6 +515,16 @@ try {
   );
   await fits(page, 375);
   await fits(page, 1440);
+  await verifyContentUpdatesBrowser({
+    page,
+    base,
+    connected,
+    choose,
+    fits,
+    editPath,
+    productPath,
+    fixture,
+  });
   const blank = await pageAt("/portal");
   if (connected) {
     listings.push({
@@ -432,7 +561,10 @@ try {
   if (connected) {
     await blank.goto(base + productPath, { waitUntil: "networkidle" });
     await blank
-      .getByRole("region", { name: "Size guide for Pilot Fit Gi", exact: true })
+      .getByRole("region", {
+        name: "Size guide for Pilot Fit Gi Updated",
+        exact: true,
+      })
       .waitFor();
   }
   assert.deepEqual(errors, []);

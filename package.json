@@ -19,6 +19,7 @@
     "verify:account-access": "node --import tsx --test scripts/account-access.test.ts",
     "verify:product-details": "node --import tsx --test scripts/product-details.test.ts",
     "verify:supplier-catalog": "node --import tsx --test scripts/supplier-catalog.test.ts",
+    "verify:listing-changes": "node --import tsx --test scripts/listing-changes.test.ts",
     "verify:delivery-flow": "node scripts/verify-delivery-flow.mjs",
     "verify:supplier-import": "node scripts/verify-supplier-import.mjs",
     "verify:supplier-flow": "node scripts/verify-supplier-flow.mjs",

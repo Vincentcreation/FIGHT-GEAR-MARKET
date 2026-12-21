@@ -43,6 +43,7 @@ npm run verify:operations     # reporting periods, frozen rates, scope and gross
 npm run verify:account-access # profile validation, recovery windows and authenticated writes
 npm run verify:product-details # product facts, measurement units and variant/chart consistency
 npm run verify:supplier-catalog # scoped inventory filters, pagination and spreadsheet-safe CSV export
+npm run verify:listing-changes # private content drafts, roles, revisions and publication rules
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -439,7 +440,7 @@ supplier/connected products receive no automatic seed measurements.
 The new local migration adds a JSONB `details` column with a server-side validation
 constraint. Legacy rows default to empty details. Existing supplier/admin RLS,
 revision checks and whole-row guards cover this content: pending or published
-copy cannot be edited by a supplier, and admin review cannot rewrite the facts.
+copy cannot be directly edited by a supplier, and the initial admin review cannot rewrite the facts.
 Stock-only updates preserve reviewed specifications and measurements. CSV import
 continues to create drafts without this optional metadata; complete it in the
 editor after import. No hosted database or service was changed.
@@ -450,6 +451,52 @@ brand privacy, review locks, correction/approval, public read and stock-only
 updates. Demo and connected browser suites exercise the full editor/review/public
 journey at 375px and 1440px. Hosted-service validation and supplier authorization
 of the real facts, labels, measurement method and charts remain launch tasks.
+
+### Corrections to published product content
+
+From a published product editor, **Propose a content update** opens
+`/supplier/products/[id]/changes`. The owning supplier can create one active
+private proposal, correct the name/summary/description, specifications, care/fit
+copy and product-specific size guide, save, then submit the saved version.
+Pending proposals are locked until reviewed or withdrawn. Admins compare the
+published and proposed content in **Published content updates** on `/admin`.
+Requesting changes requires a note; the supplier can correct and resubmit.
+Approval publishes the proposed fields together. Applied and withdrawn proposals
+remain private, read-only history, and a new proposal starts from current content.
+Supplier catalog rows link to their active content update.
+
+The published product stays available throughout review. These proposals do not
+edit photos, category, variant identity/labels/SKUs/prices or stock. Suppliers
+continue updating stock in the existing product editor, including during content
+review. Approval preserves that latest stock. Existing delivery/support item
+snapshots retain the original names and prices; new requests use approved content.
+
+The local migration adds a private `marketplace_listing_changes` table and
+invoker-only create/advance RPCs. Ownership and the base snapshot come from the
+database. Column grants expose only creation references and a guarded command;
+RLS isolates brands and denies private reads to visitors and Auth-only buyers.
+Every command checks the proposal revision, role and allowed transition. A
+separate `content_version` detects stale published content without treating stock
+updates as content changes. Approval and publication run in one transaction; a
+publication failure rolls back the decision. Admins cannot directly rewrite a
+published product, replay an approval or overwrite a newer content version.
+
+Default demo mode stores proposals and supplier listings in one browser-storage
+snapshot after first use. It is a local simulation accessible to whoever controls
+that browser, not a substitute for RLS. Connected account switches clear proposal
+state. Writes use stable references and are never automatically retried after an
+uncertain response; **Refresh updates** or **Refresh content queue** recovers the
+stored outcome before another action. The queues/history cover loaded rows; API
+row caps and server pagination remain considerations for a larger live catalog.
+
+Twenty unit tests exercise the transition rules and immutable fields. Isolated
+PostgreSQL checks cover column grants, RLS, direct invalid commands, duplicate
+active drafts, stale bases, rollback, stock preservation and old/new order item
+snapshots. The product-details browser suite exercises draft persistence,
+correction/resubmission, publication, withdrawal history and 375px/1440px layouts
+in demo and connected HTTP-double modes. Connected tests also simulate responses
+lost after create/approval and recover via refresh. No hosted Supabase migration,
+real account, email, payment, shipment or inventory deduction is activated.
 
 ### Supplier catalog workspace
 

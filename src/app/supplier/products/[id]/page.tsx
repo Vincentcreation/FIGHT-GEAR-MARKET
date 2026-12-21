@@ -172,6 +172,15 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
               : "Your listing is locked during review."}
         </p>
       </header>
+      {listing.status === "published" ? (
+        <p className="callout">
+          <Link href={`/supplier/products/${listing.id}/changes`}>
+            Propose a content update
+          </Link>{" "}
+          for the product texts, specifications and size guide. Your saved
+          proposal will be reviewed before publication.
+        </p>
+      ) : null}
       <form
         className="portal-form"
         onSubmit={(event) => {

@@ -7,6 +7,10 @@ import { CATEGORY_LABELS } from "@/lib/types";
 import { LISTING_STATUS_LABELS } from "@/lib/portal";
 import { formatUsd } from "@/lib/money";
 import {
+  activeListingChange,
+  CHANGE_STATUS_LABELS,
+} from "@/lib/listing-changes";
+import {
   buildSupplierCatalog,
   CATALOG_PAGE_SIZE,
   CONTENT_CHECKS,
@@ -45,7 +49,7 @@ export function SupplierCatalog() {
 }
 
 function SupplierCatalogWorkspace() {
-  const { account, listings, refresh } = usePortal();
+  const { account, listings, listingChanges, refresh } = usePortal();
   const [filters, setFilters] = useState(defaultCatalogFilters);
   const [page, setPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
@@ -311,6 +315,19 @@ function SupplierCatalogWorkspace() {
                     {listing.variants.length} variant
                     {listing.variants.length === 1 ? "" : "s"}
                   </p>
+                  {listingChanges
+                    .filter(
+                      (change) =>
+                        change.listingId === listing.id &&
+                        activeListingChange(change),
+                    )
+                    .map((change) => (
+                      <p className="muted" key={change.id}>
+                        <Link href={`/supplier/products/${listing.id}/changes`}>
+                          Content update: {CHANGE_STATUS_LABELS[change.status]}
+                        </Link>
+                      </p>
+                    ))}
                   <p>
                     {stock} units total · From{" "}
                     {formatUsd(
