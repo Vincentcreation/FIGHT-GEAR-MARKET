@@ -130,6 +130,19 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     mounted.current = true;
     let timer: ReturnType<typeof setTimeout>;
     let unsubscribe = () => {};
+    const consumeIncomingHash = () => {
+      if (window.location.pathname !== PASSWORD_RESET_PATH) return;
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      if (
+        params.has("access_token") ||
+        recoveryCallbackHasError("", window.location.hash)
+      ) {
+        // A fragment-only navigation keeps the document alive. Reinitialize the SDK
+        // through a full load rather than parsing or exchanging credentials ourselves.
+        window.location.reload();
+      }
+    };
+    window.addEventListener("hashchange", consumeIncomingHash);
     const invalidRecovery =
       window.location.pathname === PASSWORD_RESET_PATH &&
       recoveryCallbackHasError(window.location.search, window.location.hash);
@@ -246,6 +259,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
       ++version.current;
       clearTimeout(timer);
       unsubscribe();
+      window.removeEventListener("hashchange", consumeIncomingHash);
     };
   }, [load, clearRecovery]);
 

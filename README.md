@@ -431,7 +431,9 @@ The password form follows a `PASSWORD_RECOVERY` event from the SDK. A user-bound
 no credentials and is only a UI state, not an authorization boundary. New callback
 attempts, expiry, account changes, sign-out and successful updates discard it.
 An invalid incoming link cannot reuse an earlier marker. Callback error descriptions
-are not displayed, and the SDK consumes valid callback credentials. New passwords
+are not displayed. A recovery fragment arriving on an already-open page triggers
+a full reload so the SDK consumes it, including links opened on the same reset page. They
+are not parsed into a custom session handler. New passwords
 must match and contain 12–128 characters; hosted password policy can impose further
 requirements. The form clears password fields after each API attempt. Profile and
 password writes revalidate the signed-in user through Auth before `updateUser`.

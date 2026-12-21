@@ -35,12 +35,14 @@ const user = (a) => ({
 let fault = "";
 const authWrites = [];
 const resets = [];
+const requestTrace = [];
 let dataWrites = 0;
 const sessions = new Map(accounts.map((a) => ["access-test-" + a.id, a]));
 async function api(route) {
   const request = route.request();
   const url = new URL(request.url());
   const method = request.method();
+  requestTrace.push({ method, path: url.pathname, fault });
   const account = sessions.get(
     request.headers().authorization?.replace("Bearer ", ""),
   );
@@ -547,6 +549,10 @@ try {
   assert.deepEqual(pageErrors, [], "Account pages must have no runtime errors");
 } catch (error) {
   console.error("ACCOUNT ACCESS FAILED", error.stack);
+  console.error(
+    "Account test request trace:",
+    JSON.stringify(requestTrace.slice(-30)),
+  );
   if (activePage)
     console.error(
       "Account test page:",
