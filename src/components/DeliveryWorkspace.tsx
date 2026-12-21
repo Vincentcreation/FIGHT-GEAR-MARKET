@@ -13,6 +13,7 @@ import { usePortal } from "@/context/PortalContext";
 import { useMarketplace } from "@/context/MarketplaceContext";
 import { useDelivery } from "@/context/DeliveryContext";
 import { PortalGate } from "./PortalGate";
+import { OrderSupport } from "./OrderSupport";
 import {
   DELIVERY_LABELS,
   deliveryReference,
@@ -814,6 +815,7 @@ export function DeliveryDetail({ id }: { id: string }) {
                     ))}
                   </ol>
                 </section>
+                <OrderSupport order={request} />
               </div>
               <aside>
                 <section className="summary-card">

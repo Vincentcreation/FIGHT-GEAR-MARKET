@@ -34,6 +34,10 @@ const questions = [
     "No physical goods are sold in this preview. Before live sales open, each supplier's return conditions, eligibility, time limits, return address and responsibility for return shipping must be confirmed and displayed to customers.",
   ],
   [
+    "How can I try returns and support?",
+    "Open a confirmed demo order in My requests and select Get help / request a return. Ask an order question, or request a return after marking the order received. Your supplier can request details, record demo return instructions and resolve the case. You can ask the FGM team to review it. Only one active case is allowed per order. These conversations and outcomes are simulated: no email, return label, refund or replacement is issued.",
+  ],
+  [
     "How can my brand join?",
     "Open the supplier application, introduce your brand and submit its contact details for marketplace review. Approval provides a supplier workspace. Product listings go through a separate review before they appear publicly.",
   ],

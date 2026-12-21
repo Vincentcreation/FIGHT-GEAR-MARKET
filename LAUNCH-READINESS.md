@@ -14,6 +14,7 @@ Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvel
    Pour un catalogue plus large, utiliser `/supplier/import` : télécharger le modèle CSV, prévisualiser les produits et variantes, puis créer les brouillons. Ajouter les photos et soumettre chaque fiche après vérification. Un import ne met pas à jour le stock de fiches existantes.
 8. Consulter la préparation du lancement dans `/admin` et les informations acheteurs dans `/help`.
 9. Depuis le panier, demander un devis de livraison avec des coordonnées fictives via `/account`. Dans `/supplier/requests`, saisir le port, le délai, la validité et les frais d'importation ; accepter dans `/requests`, enregistrer une référence de suivi fictive côté fournisseur puis confirmer la réception côté acheteur. `/admin/requests` fournit une vue en lecture seule. Aucun paiement, colis ou mouvement de stock réel n'est créé.
+10. Depuis une commande confirmée, ouvrir un dossier de support ; après réception, demander un retour en sélectionnant les articles et quantités. Répondre dans `/supplier/support`, demander des précisions, autoriser un retour fictif puis enregistrer une référence de retour côté acheteur. Tester une révision par FGM via `/admin/support` et la clôture avec un résultat de démonstration. Aucun remboursement, remplacement, étiquette, email ou changement de stock n'est exécuté.
 
 ## Conditions à réunir avant les premières ventes
 
@@ -49,6 +50,7 @@ Les pages d'information du site décrivent la démonstration et les points à co
 - Configurer l'envoi et la confirmation d'email, la récupération de compte et les réglages anti-abus.
 - Définir le flux de paiement réel retenu. Le panier actuel vérifie le stock chargé dans le navigateur ; il ne réserve et ne déduit aucun stock côté serveur.
 - Prévoir la gestion des commandes réelles, du transport, des remboursements et du rapprochement selon le modèle validé.
+- Les conversations et retours de démonstration sont préparés avec un dossier actif par commande, accès privés, articles issus de la commande d'origine et historique protégé. Valider les vrais processus de support, délais, preuves/pièces jointes, notifications et remboursements avant le lancement ; les décisions de démo n'exécutent aucun paiement.
 - Le parcours devis et suivi est préparé en simulation, avec accès privés et contrôle serveur du stock en mode connecté. Le valider sur le projet dédié avec de vrais comptes distincts ; configurer les redirections de confirmation `/account` et `/sell`. Aucun service hébergé n'a été activé.
 - Remplacer le tarif fictif de 18 USD du checkout rapide, les devis simulés et les commissions de démonstration par les conditions approuvées.
 - Remplacer les illustrations par les visuels autorisés des vrais produits. Retirer ou séparer le catalogue fictif du futur catalogue en vente.

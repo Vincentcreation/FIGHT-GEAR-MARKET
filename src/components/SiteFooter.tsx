@@ -19,6 +19,7 @@ export function SiteFooter() {
           <Link href="/about">About FGM</Link>
           <Link href="/help">Delivery &amp; returns</Link>
           <Link href="/requests">My requests</Link>
+          <Link href="/support">My support cases</Link>
           <Link href="/sell">Become a supplier</Link>
           <Link href="/commission">Commission calculator</Link>
         </div>

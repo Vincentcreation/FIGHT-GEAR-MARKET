@@ -38,6 +38,7 @@ npm run verify:catalog-import # CSV parsing, validation, limits and stable impor
 npm run verify:supplier-import # demo import UI, private drafts and duplicate prevention
 npm run verify:delivery       # quote validation and demo fulfilment transitions
 npm run verify:delivery-flow  # buyer/supplier demo journey at 375px and 1440px
+npm run verify:support        # private support, return quantities and allowed role transitions
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -311,6 +312,51 @@ simulation flag. After an uncertain response, refresh My requests before retryin
 The connected test double exercises a lost acceptance acknowledgement without
 replaying the action. These flows have not been tested on hosted Supabase.
 
+### Private support cases and simulated returns
+
+From a confirmed demo order, **Get help / request a return** opens a case in
+`/support`. Order issues are available after demo acceptance; return requests
+start only after the buyer marks the demo order received. A return selects
+specific variants and quantities, capped by the original order. Product names,
+SKUs and reference USD prices come from that order snapshot, even if current
+catalog stock is unavailable. Reference item values are not a refund calculation.
+
+Buyers and the brand's supplier share a private conversation. Suppliers can
+request details, add demo return instructions and specify who pays demo return
+shipping. Only after authorization can the buyer record a fictional return
+carrier and reference. Suppliers or admins can close the case with an explanation
+and a demo outcome (information, replacement agreed, refund agreed or declined).
+No financial transaction, parcel, return label, inventory change or email is
+created. Return conditions for live sales still require supplier agreement.
+
+Buyers can request one FGM review per active case. The admin queue at
+`/admin/support` filters active escalations; the supplier inbox is
+`/supplier/support`. Buyers may withdraw before return tracking is recorded.
+Closed conversations are immutable; another case with a new ID may be opened
+from the order if more help is needed. A partial unique database index permits
+only one active case per order, including competing inserts with different IDs.
+Each conversation is limited to 100 entries, reserving the final entry for
+resolution or withdrawal, with messages of up to 2,000 characters.
+
+Demo cases stay in localStorage and share the demo account picker's limitations;
+use fictional information only. Browser writes preserve the latest stored cases
+and serialize tabs through Web Locks where available. In connected mode, the
+new migration prepares a private support table with participant/admin RLS,
+restricted column grants and INVOKER RPCs plus a command trigger. The database
+derives ownership and item snapshots from the parent order; clients cannot
+directly edit ownership, status, message history, resolution or return tracking.
+Revisions reject stale updates and duplicate command retries. After an uncertain
+response, refresh the case and review its conversation before trying again.
+
+`verify:delivery-flow` now also tests the support journey on mobile and desktop:
+return request, isolated brand access, information request/reply, FGM review,
+authorization, fictional return tracking, demo outcome, closed history, reload
+and withdrawal. Connected HTTP-double tests include a lost resolution response,
+recovered by refresh without recording a second outcome. PostgreSQL tests execute
+the actual grants, policies, quantity checks, active-case constraint, history
+guards and role transitions. No hosted Supabase service was activated or tested.
+Attachments, live notifications and real refund execution remain future work.
+
 ### Local verification
 
 `npm run verify:supplier-database` executes all migrations and checks their
@@ -337,7 +383,7 @@ branding checks against a default-mode instance.
 ### Continuous verification
 
 GitHub Actions builds and checks demo and connected modes independently on PRs
-and main-branch pushes. It runs the CSV and delivery unit checks, database checks and storefront,
+and main-branch pushes. It runs the CSV, delivery and support unit checks, database checks and storefront,
 supplier, onboarding, import, delivery, purchase, branding and fallback suites in demo mode; the
 connected job uses the Supabase HTTP double. No hosted project or secret is needed.
 

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import {
+  createSupportDouble,
+  verifyConnectedSupport,
+} from "./lib/connected-support-double.mjs";
 
 // Tests the real connected UI/client against a test-only Supabase HTTP double.
 // Database permissions are verified separately in verify-supplier-database.mjs.
@@ -70,6 +74,7 @@ const brands = [
 const applications = [];
 const listings = [];
 const deliveries = [];
+const supportDouble = createSupportDouble();
 let deliveryFault = null;
 let importFault = null;
 let importRequests = 0;
@@ -232,6 +237,22 @@ async function api(route) {
     request.headers().accept?.includes("vnd.pgrst.object")
       ? reply(row)
       : reply(row ? [row] : []);
+  if (
+    [
+      "/rest/v1/marketplace_support_cases",
+      "/rest/v1/rpc/create_support_case",
+      "/rest/v1/rpc/advance_support_case",
+    ].includes(url.pathname)
+  )
+    return supportDouble.handle({
+      request,
+      url,
+      method,
+      account,
+      reply,
+      single,
+      deliveries,
+    });
   if (url.pathname === "/rest/v1/marketplace_delivery_requests") {
     assert(account, "Delivery requests require Auth");
     assert.equal(method, "GET");
@@ -1317,6 +1338,17 @@ try {
     ),
     "Connected delivery detail fits mobile",
   );
+  await verifyConnectedSupport({
+    buyer: buyerPage,
+    supplier: applicant,
+    other: isolatedSupplier,
+    admin,
+    base,
+    requestPath,
+    supportDouble,
+    deliveries,
+    listings,
+  });
   await buyerPage.goto(base + "/account", { waitUntil: "networkidle" });
   await buyerPage
     .getByRole("button", { name: "Sign out", exact: true })
@@ -1345,6 +1377,17 @@ try {
     await buyerPage.getByText("FGM-DEMO-CONNECTED", { exact: true }).count(),
     0,
     "Signing out clears private request views",
+  );
+  await buyerPage.goto(base + "/support", { waitUntil: "networkidle" });
+  await buyerPage
+    .getByRole("heading", { name: "Your private requests", exact: true })
+    .waitFor();
+  assert.equal(
+    await buyerPage
+      .getByText("FGM-CONNECTED-DEMO-RETURN", { exact: true })
+      .count(),
+    0,
+    "Signing out hides private support views",
   );
 
   assert.deepEqual(

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { verifyDemoSupport } from "./lib/verify-demo-support.mjs";
 
 const base = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch({ headless: true });
@@ -118,6 +119,14 @@ try {
     .filter({ hasText: "Marked received" })
     .waitFor();
   await noOverflow();
+  await verifyDemoSupport({
+    page,
+    base,
+    requestPath,
+    buyer,
+    chooseSupplier,
+    noOverflow,
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await noOverflow();
   await go("/requests/new?brand=brand-nak-muay-forge");

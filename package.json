@@ -14,6 +14,7 @@
     "verify:production": "node scripts/verify-production.mjs",
     "verify:catalog-import": "node --import tsx --test scripts/catalog-import.test.ts",
     "verify:delivery": "node --import tsx --test scripts/delivery.test.ts",
+    "verify:support": "node --import tsx --test scripts/support.test.ts",
     "verify:delivery-flow": "node scripts/verify-delivery-flow.mjs",
     "verify:supplier-import": "node scripts/verify-supplier-import.mjs",
     "verify:supplier-flow": "node scripts/verify-supplier-flow.mjs",

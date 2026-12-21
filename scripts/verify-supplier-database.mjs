@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { verifySupportDatabase } from "./lib/verify-support-database.mjs";
 
 const db = new PGlite();
 const users = {
@@ -1428,6 +1429,23 @@ try {
     "Private delivery data and privileged columns remain inaccessible despite default grants",
   );
 
+  await verifySupportDatabase({
+    db,
+    ok,
+    denied,
+    buyer,
+    supplier,
+    other,
+    admin,
+    stranger,
+    anon,
+    deliveryId,
+    buyerId,
+    deliveryCreate,
+    deliveryAction,
+    cancelId,
+  });
+
   const permissions = await db.query(`select
     has_table_privilege('anon', 'public.marketplace_listings', 'INSERT') as anon_write,
     has_table_privilege('authenticated', 'public.marketplace_accounts', 'UPDATE') as role_write,
@@ -1440,7 +1458,7 @@ try {
     "select relrowsecurity from pg_class where relname like 'marketplace_%' and relkind = 'r'",
   );
   ok(
-    policies.rows.length === 6 &&
+    policies.rows.length === 7 &&
       policies.rows.every((row) => row.relrowsecurity),
     "All marketplace tables enforce RLS",
   );

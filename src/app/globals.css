@@ -1948,3 +1948,115 @@ button:disabled {
     gap: 0.5rem;
   }
 }
+
+/* Private support conversations and simulated returns. */
+.support-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+}
+.support-fields legend {
+  font-weight: 800;
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+}
+.support-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+.support-toolbar label {
+  display: grid;
+  gap: 0.35rem;
+}
+.support-quantities {
+  display: grid;
+  gap: 0.8rem;
+}
+.support-quantities label {
+  overflow-wrap: anywhere;
+}
+.support-quantities input {
+  max-width: 8rem;
+}
+.support-related {
+  padding-left: 1.25rem;
+}
+.support-related li {
+  padding: 0.4rem 0;
+}
+.support-conversation {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.support-message {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brick);
+  border-radius: 8px;
+  padding: 1rem;
+  background: var(--ivory);
+}
+.support-message--supplier {
+  background: white;
+  border-left-color: var(--charcoal);
+}
+.support-message--admin {
+  border-left-color: var(--charcoal);
+}
+.support-message p {
+  margin: 0.6rem 0 0;
+}
+.support-message__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.support-message__meta time {
+  color: var(--muted);
+}
+.support-disclosure {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.support-disclosure summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+.support-disclosure .portal-form {
+  margin-top: 1rem;
+}
+.support-escalation {
+  font-weight: 800;
+  color: var(--brick);
+}
+@media (max-width: 760px) {
+  .support-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .support-toolbar select {
+    width: 100%;
+  }
+  .support-fields select {
+    max-width: 100%;
+  }
+}
+
+.support-items .delivery-items li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.delivery-list > li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

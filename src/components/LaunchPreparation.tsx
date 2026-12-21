@@ -38,8 +38,8 @@ const items = [
   ],
   [
     "Returns and support",
-    "To confirm",
-    "Confirm official contact details, return addresses, eligibility, time limits and who pays each cost.",
+    "Simulated",
+    "Test private cases, replies, return authorization and FGM review. Confirm official contacts, eligibility, time limits, addresses and costs before live sales.",
   ],
   [
     "Business and privacy",

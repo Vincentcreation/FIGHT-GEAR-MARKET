@@ -38,6 +38,9 @@ function AdminReviewBoard() {
         <Link href="/admin/requests" className="btn btn-secondary">
           Delivery oversight
         </Link>
+        <Link href="/admin/support" className="btn btn-secondary">
+          Customer support
+        </Link>
       </div>
 
       <LaunchPreparation />

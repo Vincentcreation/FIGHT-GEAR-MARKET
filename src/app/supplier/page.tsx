@@ -33,6 +33,9 @@ function SupplierDashboard() {
         <Link href="/supplier/requests" className="btn btn-secondary">
           Shipping requests
         </Link>
+        <Link href="/supplier/support" className="btn btn-secondary">
+          Support inbox
+        </Link>
         {brand ? (
           <Link href={`/brands/${brand.slug}`} className="btn btn-secondary">
             View brand profile

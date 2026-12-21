@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { MarketplaceProvider } from "@/context/MarketplaceContext";
 import { PortalProvider } from "@/context/PortalContext";
 import { DeliveryProvider } from "@/context/DeliveryContext";
+import { SupportProvider } from "@/context/SupportContext";
 import "./globals.css";
 
 const display = Bebas_Neue({
@@ -36,12 +37,14 @@ export default function RootLayout({
         <PortalProvider>
           <MarketplaceProvider>
             <DeliveryProvider>
-              <div className="shell">
-                <DemoBanner />
-                <SiteHeader />
-                <main className="shell__content">{children}</main>
-                <SiteFooter />
-              </div>
+              <SupportProvider>
+                <div className="shell">
+                  <DemoBanner />
+                  <SiteHeader />
+                  <main className="shell__content">{children}</main>
+                  <SiteFooter />
+                </div>
+              </SupportProvider>
             </DeliveryProvider>
           </MarketplaceProvider>
         </PortalProvider>
