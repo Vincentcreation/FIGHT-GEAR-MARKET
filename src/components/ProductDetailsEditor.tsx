@@ -142,8 +142,9 @@ export function ProductDetailsEditor({
       {guide ? (
         <div className="size-guide-editor">
           <label>
-            Measurements describe
+            <span id="measurement-basis-label">Measurements describe</span>
             <select
+              aria-labelledby="measurement-basis-label"
               value={guide.basis}
               onChange={(e) =>
                 setGuide({
@@ -189,8 +190,11 @@ export function ProductDetailsEditor({
                 />
               </label>
               <label>
-                Measurement {index + 1} unit
+                <span id={`measurement-unit-label-${index}`}>
+                  Measurement {index + 1} unit
+                </span>
                 <select
+                  aria-labelledby={`measurement-unit-label-${index}`}
                   value={column.unit}
                   onChange={(e) =>
                     setGuide({
