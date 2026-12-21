@@ -15,8 +15,12 @@ export async function verifyDemoSupport({
   await page
     .getByRole("link", { name: "Get help / request a return", exact: true })
     .click();
-  await page.getByLabel("Case type", { exact: true }).selectOption("return");
-  await page.getByLabel("Reason", { exact: true }).selectOption("size_fit");
+  await page
+    .getByRole("combobox", { name: "Case type", exact: true })
+    .selectOption("return");
+  await page
+    .getByRole("combobox", { name: "Reason", exact: true })
+    .selectOption("size_fit");
   await page
     .getByLabel("Describe the issue", { exact: true })
     .fill("Sample gear needs a different fit. Please review a demo return.");
@@ -37,7 +41,7 @@ export async function verifyDemoSupport({
   await go("/supplier/support");
   await page.getByRole("link", { name: "View case", exact: true }).click();
   await page
-    .getByLabel("Reply action", { exact: true })
+    .getByRole("combobox", { name: "Reply action", exact: true })
     .selectOption("request_info");
   await page
     .getByLabel("Your reply", { exact: true })
@@ -61,7 +65,7 @@ export async function verifyDemoSupport({
   await page.getByRole("button", { name: /Marketplace Admin/i }).click();
   await go("/admin/support");
   await page
-    .getByLabel("Show cases", { exact: true })
+    .getByRole("combobox", { name: "Show cases", exact: true })
     .selectOption("escalated");
   await page.getByRole("link", { name: "View case", exact: true }).click();
   await page
@@ -78,7 +82,10 @@ export async function verifyDemoSupport({
     .getByLabel("Demo return instructions", { exact: true })
     .fill("Follow the fictional return process. Do not ship a real parcel.");
   await page
-    .getByLabel("Demo return shipping paid by", { exact: true })
+    .getByRole("combobox", {
+      name: "Demo return shipping paid by",
+      exact: true,
+    })
     .selectOption("supplier");
   await button("Authorize demo return").click();
   await status("Demo return authorized");
@@ -98,7 +105,7 @@ export async function verifyDemoSupport({
   await go(supportPath);
   await page.getByText("Resolve this case", { exact: true }).click();
   await page
-    .getByLabel("Demo outcome", { exact: true })
+    .getByRole("combobox", { name: "Demo outcome", exact: true })
     .selectOption("refund_demo");
   await page
     .getByLabel("Resolution explanation", { exact: true })

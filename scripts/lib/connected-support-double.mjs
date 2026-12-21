@@ -206,8 +206,12 @@ export async function verifyConnectedSupport({
   await buyer
     .getByRole("link", { name: "Get help / request a return", exact: true })
     .click();
-  await buyer.getByLabel("Case type", { exact: true }).selectOption("return");
-  await buyer.getByLabel("Reason", { exact: true }).selectOption("size_fit");
+  await buyer
+    .getByRole("combobox", { name: "Case type", exact: true })
+    .selectOption("return");
+  await buyer
+    .getByRole("combobox", { name: "Reason", exact: true })
+    .selectOption("size_fit");
   await buyer
     .getByLabel("Describe the issue", { exact: true })
     .fill("This sample gi needs a different fit. Please review a demo return.");
@@ -230,7 +234,7 @@ export async function verifyConnectedSupport({
   await go(supplier, "/supplier/support");
   await supplier.getByRole("link", { name: "View case", exact: true }).click();
   await supplier
-    .getByLabel("Reply action", { exact: true })
+    .getByRole("combobox", { name: "Reply action", exact: true })
     .selectOption("request_info");
   await supplier
     .getByLabel("Your reply", { exact: true })
@@ -251,7 +255,7 @@ export async function verifyConnectedSupport({
   await buyer.getByText("FGM review requested", { exact: true }).waitFor();
   await go(admin, "/admin/support");
   await admin
-    .getByLabel("Show cases", { exact: true })
+    .getByRole("combobox", { name: "Show cases", exact: true })
     .selectOption("escalated");
   await admin.getByRole("link", { name: "View case", exact: true }).click();
   await admin
@@ -269,7 +273,10 @@ export async function verifyConnectedSupport({
       "Use the fictional return process. No real parcel should be shipped.",
     );
   await supplier
-    .getByLabel("Demo return shipping paid by", { exact: true })
+    .getByRole("combobox", {
+      name: "Demo return shipping paid by",
+      exact: true,
+    })
     .selectOption("supplier");
   await button(supplier, "Authorize demo return").click();
   await status(supplier, "Demo return authorized");
@@ -285,7 +292,7 @@ export async function verifyConnectedSupport({
   await go(supplier, supportPath);
   await supplier.getByText("Resolve this case", { exact: true }).click();
   await supplier
-    .getByLabel("Demo outcome", { exact: true })
+    .getByRole("combobox", { name: "Demo outcome", exact: true })
     .selectOption("refund_demo");
   await supplier
     .getByLabel("Resolution explanation", { exact: true })
