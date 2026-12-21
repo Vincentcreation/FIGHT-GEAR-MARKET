@@ -122,7 +122,7 @@ function OperationsView({ account }: { account: PortalAccount }) {
               setPage(1);
             }}
           >
-            <option value="all">All time</option>
+            <option value="all">All loaded records</option>
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
           </select>
@@ -190,10 +190,11 @@ function OperationsView({ account }: { account: PortalAccount }) {
               />
             </dl>
             <p className="ops-scope">
-              Confirmed orders use the quote acceptance date. Last 7/30 days are
-              rolling periods. Gross estimates exclude shipping and are not
-              adjusted by demo refund decisions. No money is collected or paid
-              out. Quick-checkout simulations are separate.
+              Figures summarize loaded demo records. Confirmed orders use the
+              quote acceptance date. Last 7/30 days are rolling periods. Gross
+              estimates exclude shipping and are not adjusted by demo refund
+              decisions. No money is collected or paid out. Quick-checkout
+              simulations are separate.
             </p>
             {report.excludedOrders ? (
               <p className="callout" role="note">
@@ -438,7 +439,7 @@ function OperationsView({ account }: { account: PortalAccount }) {
                 <div
                   className="ops-table-wrap"
                   role="region"
-                  aria-label="Demo order register"
+                  aria-label="Demo order table"
                   tabIndex={0}
                 >
                   <table className="ops-table ops-order-table">

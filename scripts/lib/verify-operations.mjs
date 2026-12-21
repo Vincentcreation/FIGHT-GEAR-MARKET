@@ -57,7 +57,7 @@ async function registerFilters(page, { buyerName, brandId }) {
     .getByRole("combobox", { name: "Order status", exact: true })
     .selectOption("delivered");
   const table = page.getByRole("region", {
-    name: "Demo order register",
+    name: "Demo order table",
     exact: true,
   });
   await table.waitFor();
@@ -153,7 +153,7 @@ export async function verifyDemoOperations({
     share: 146.3,
   });
   const register = page.getByRole("region", {
-    name: "Demo order register",
+    name: "Demo order table",
     exact: true,
   });
   assert.equal(await register.locator("tbody tr").count(), 10);

@@ -368,7 +368,7 @@ adds no database migration, privilege, role or hosted service.
 
 Confirmed orders are quotes in accepted, shipped or delivered status. Reports
 use the recorded quote acceptance timestamp, not the request creation date.
-Choose all time or a rolling 7/30-day period. Confirmed counts, gross gear value,
+Choose all loaded records or a rolling 7/30-day period. Confirmed counts, gross gear value,
 estimated FGM commission and supplier gear share are in USD. Each order keeps its
 original 1%, 2% or 5% rate; its commission is rounded before integer-cent sums.
 Shipping is excluded from gear, commission and supplier-share estimates. These
@@ -402,6 +402,12 @@ flags, priorities and source immutability. Browser checks cover register filters
 375px/1440px layouts, pagination, refresh, quick-checkout exclusion, scoped role
 views and load-error recovery. Connected tests assert that dashboard interactions
 do not create API data writes. The dedicated hosted backend remains unactivated.
+
+The overview summarizes the records loaded by the existing contexts. Connected
+API row limits can constrain larger datasets; dashboard table pagination does
+not fetch further server rows. Before reporting on a large live dataset, add
+complete server pagination or transaction-consistent server aggregates and
+verify coverage. This preview is not a complete financial reporting system.
 
 ### Local verification
 
