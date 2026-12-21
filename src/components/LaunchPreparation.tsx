@@ -2,6 +2,11 @@ import Link from "next/link";
 
 const items = [
   [
+    "Operations dashboard",
+    "Simulated",
+    "Review quote-based demo orders, frozen-rate gross estimates, supplier rollups and all-date work queues. Configure real accounting and settlement before live sales.",
+  ],
+  [
     "Storefront",
     "Prepared locally",
     "Review the home, catalog, product, cart and mobile layouts.",

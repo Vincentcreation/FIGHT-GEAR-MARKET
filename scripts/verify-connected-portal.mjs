@@ -5,6 +5,7 @@ import {
   createSupportDouble,
   verifyConnectedSupport,
 } from "./lib/connected-support-double.mjs";
+import { verifyConnectedOperations } from "./lib/verify-operations.mjs";
 
 // Tests the real connected UI/client against a test-only Supabase HTTP double.
 // Database permissions are verified separately in verify-supplier-database.mjs.
@@ -78,6 +79,8 @@ const supportDouble = createSupportDouble();
 let deliveryFault = null;
 let importFault = null;
 let importRequests = 0;
+let operationsReadFailure = false;
+let dataWrites = 0;
 const notes = new Map();
 const photos = new Map();
 const user = (account) => ({
@@ -112,6 +115,11 @@ async function api(route) {
       body: JSON.stringify(data),
     });
   if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+  if (
+    url.pathname.startsWith("/rest/v1/") &&
+    ["POST", "PATCH", "DELETE"].includes(method)
+  )
+    dataWrites++;
   if (url.pathname === "/auth/v1/signup") {
     const body = request.postDataJSON();
     const buyerSignup = body.email === "new-buyer@example.test";
@@ -256,6 +264,11 @@ async function api(route) {
   if (url.pathname === "/rest/v1/marketplace_delivery_requests") {
     assert(account, "Delivery requests require Auth");
     assert.equal(method, "GET");
+    if (operationsReadFailure)
+      return reply(
+        { code: "42501", message: "Test delivery read denied" },
+        403,
+      );
     return reply(
       deliveries.filter(
         (row) =>
@@ -1348,6 +1361,18 @@ try {
     supportDouble,
     deliveries,
     listings,
+  });
+  await verifyConnectedOperations({
+    admin,
+    supplier: applicant,
+    other: isolatedSupplier,
+    base,
+    order: deliveries[0],
+    brandId: createdBrand.id,
+    setReadFailure: (value) => {
+      operationsReadFailure = value;
+    },
+    writeCount: () => dataWrites,
   });
   await buyerPage.goto(base + "/account", { waitUntil: "networkidle" });
   await buyerPage

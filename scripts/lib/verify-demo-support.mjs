@@ -63,6 +63,9 @@ export async function verifyDemoSupport({
   await page.getByText("FGM review requested", { exact: true }).waitFor();
   await go("/portal");
   await page.getByRole("button", { name: /Marketplace Admin/i }).click();
+  await page.getByTestId("ops-active-cases").waitFor();
+  assert.equal(await page.getByTestId("ops-active-cases").innerText(), "1");
+  assert.equal(await page.getByTestId("ops-fgm-reviews").innerText(), "1");
   await go("/admin/support");
   await page
     .getByRole("combobox", { name: "Show cases", exact: true })

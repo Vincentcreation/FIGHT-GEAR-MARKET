@@ -8,6 +8,7 @@ import { usePortal } from "@/context/PortalContext";
 import { LISTING_STATUS_LABELS } from "@/lib/portal";
 import { formatUsd } from "@/lib/money";
 import { ProductPhoto } from "@/components/ProductPhoto";
+import { OperationsDashboard } from "@/components/OperationsDashboard";
 
 function AdminReviewBoard() {
   const { pendingReviews, listings, reviewListing, signOut, brands } =
@@ -16,12 +17,11 @@ function AdminReviewBoard() {
   return (
     <div className="portal-page">
       <header className="page-intro">
-        <p className="eyebrow">Admin review</p>
-        <h1>Publication queue</h1>
+        <p className="eyebrow">Marketplace operations</p>
+        <h1>FGM dashboard</h1>
         <p>
-          Approve a pending supplier draft to publish it into the public
-          catalog. Rejected listings return to the brand as editable drafts
-          after they copy feedback.
+          Follow demo orders, commission estimates and customer cases, then
+          review supplier applications and products ready for publication.
         </p>
       </header>
 
@@ -43,9 +43,10 @@ function AdminReviewBoard() {
         </Link>
       </div>
 
+      <OperationsDashboard />
       <LaunchPreparation />
       <SupplierApplicationQueue />
-      <section className="section">
+      <section className="section" id="publication-review">
         <div className="section__head">
           <h2>Pending review</h2>
         </div>

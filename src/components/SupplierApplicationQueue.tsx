@@ -97,7 +97,11 @@ export function SupplierApplicationQueue() {
     (application) => application.status !== "pending",
   );
   return (
-    <section className="section" aria-labelledby="supplier-applications-title">
+    <section
+      className="section"
+      id="supplier-applications"
+      aria-labelledby="supplier-applications-title"
+    >
       <h2 id="supplier-applications-title">Supplier applications</h2>
       <p className="muted">
         Approval creates the public brand profile and grants supplier access

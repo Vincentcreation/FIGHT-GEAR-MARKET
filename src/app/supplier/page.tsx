@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PortalGate } from "@/components/PortalGate";
 import { usePortal } from "@/context/PortalContext";
 import { LISTING_STATUS_LABELS } from "@/lib/portal";
+import { OperationsDashboard } from "@/components/OperationsDashboard";
 
 function SupplierDashboard() {
   const { account, listingsForCurrentSupplier, signOut, brands } = usePortal();
@@ -49,6 +50,8 @@ function SupplierDashboard() {
         </Link>
       </div>
 
+      <OperationsDashboard />
+      <h2 id="supplier-listings">Your products</h2>
       {listingsForCurrentSupplier.length === 0 ? (
         <div className="empty-state">
           <h2>No listings yet</h2>

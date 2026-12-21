@@ -187,7 +187,10 @@ try {
   await page.getByRole("button", { name: /Marketplace Admin/ }).click();
   await page.waitForURL("**/admin");
   await page.getByText("Launch preparation", { exact: true }).click();
-  await page.getByRole("table").waitFor();
+  await page
+    .getByRole("region", { name: "Launch preparation checklist", exact: true })
+    .getByRole("table")
+    .waitFor();
   assert.ok(
     await page
       .getByRole("rowheader", { name: "Real supplier catalog", exact: true })

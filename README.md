@@ -39,6 +39,7 @@ npm run verify:supplier-import # demo import UI, private drafts and duplicate pr
 npm run verify:delivery       # quote validation and demo fulfilment transitions
 npm run verify:delivery-flow  # buyer/supplier demo journey at 375px and 1440px
 npm run verify:support        # private support, return quantities and allowed role transitions
+npm run verify:operations     # reporting periods, frozen rates, scope and gross demo totals
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -357,6 +358,51 @@ the actual grants, policies, quantity checks, active-case constraint, history
 guards and role transitions. No hosted Supabase service was activated or tested.
 Attachments, live notifications and real refund execution remain future work.
 
+### Admin and supplier operations dashboards
+
+`/admin` now starts with the FGM dashboard, followed by the existing launch guide,
+supplier applications and product review queues. `/supplier` shows the same
+operations overview scoped to its own brand, followed by product management.
+The dashboard is read-only and uses the existing authorized contexts; this step
+adds no database migration, privilege, role or hosted service.
+
+Confirmed orders are quotes in accepted, shipped or delivered status. Reports
+use the recorded quote acceptance timestamp, not the request creation date.
+Choose all time or a rolling 7/30-day period. Confirmed counts, gross gear value,
+estimated FGM commission and supplier gear share are in USD. Each order keeps its
+original 1%, 2% or 5% rate; its commission is rounded before integer-cent sums.
+Shipping is excluded from gear, commission and supplier-share estimates. These
+figures are not collected revenue, profit, money owed or payouts. Orders with
+resolved demo refund agreements are flagged once without reducing gross totals;
+support outcomes have no refund amount or financial ledger. Quick-checkout
+simulations remain separate from quote-based orders.
+
+The admin view includes supplier brand rollups. Both views offer a searchable
+order register with status filters, ten-row pages and links to order details;
+admins can also filter the register by brand. Register filters leave overview
+totals unchanged. The priority queue and open customer cases cover all dates,
+including old quotes needing a response, expired quotes, accepted orders waiting
+for dispatch, support reviews and supplier/product work. FGM escalations come
+first for admins, then operational tasks; older updates lead within a priority.
+The overview shows up to eight actions and five active cases, with links into
+the existing workspaces for complete records and history.
+
+Supplier scope is applied explicitly before calculations, even when a supplier
+identity can also read a personal purchase from another brand. Signing out or
+switching accounts removes the previous workspace; controls reset for the new
+account. Missing or failed marketplace, delivery or support sources hide the
+aggregates rather than presenting partial totals as zeros. **Refresh dashboard**
+re-reads all three sources. Incomplete confirmed totals or missing acceptance
+dates are excluded with a visible note. The minute refresh of elapsed time only
+updates reporting windows and quote-expiry indicators; it performs no write.
+
+Dashboard unit tests verify frozen rates, per-order rounding, monetary sums,
+acceptance-date boundaries, status exclusions, brand isolation, gross refund
+flags, priorities and source immutability. Browser checks cover register filters,
+375px/1440px layouts, pagination, refresh, quick-checkout exclusion, scoped role
+views and load-error recovery. Connected tests assert that dashboard interactions
+do not create API data writes. The dedicated hosted backend remains unactivated.
+
 ### Local verification
 
 `npm run verify:supplier-database` executes all migrations and checks their
@@ -383,7 +429,7 @@ branding checks against a default-mode instance.
 ### Continuous verification
 
 GitHub Actions builds and checks demo and connected modes independently on PRs
-and main-branch pushes. It runs the CSV, delivery and support unit checks, database checks and storefront,
+and main-branch pushes. It runs the CSV, delivery, support and dashboard unit checks, database checks and storefront,
 supplier, onboarding, import, delivery, purchase, branding and fallback suites in demo mode; the
 connected job uses the Supabase HTTP double. No hosted project or secret is needed.
 

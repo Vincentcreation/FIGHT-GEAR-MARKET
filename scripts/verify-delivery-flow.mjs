@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { verifyDemoSupport } from "./lib/verify-demo-support.mjs";
+import { verifyDemoOperations } from "./lib/verify-operations.mjs";
 
 const base = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch({ headless: true });
@@ -148,6 +149,7 @@ try {
     await page.getByRole("link", { name: "View request", exact: true }).count(),
     2,
   );
+  await verifyDemoOperations({ page, base, chooseSupplier, noOverflow });
   assert.deepEqual(errors, []);
   console.log(
     "DELIVERY FLOW PASSED — 375/1440px, buyer, supplier isolation, quote, accept, demo tracking, receipt, persistence, cancel and admin read-only overview",
