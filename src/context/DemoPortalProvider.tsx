@@ -25,6 +25,10 @@ import type { Variant } from "@/lib/types";
 import { DEMO_BUYER } from "@/lib/delivery";
 import { normalizeProductDetails } from "@/lib/product-details";
 import {
+  changeListingVisibility,
+  isListingLive,
+} from "@/lib/listing-visibility";
+import {
   activeListingChange,
   advanceListingChange,
   createListingChange,
@@ -416,6 +420,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
       const updated = {
         ...current,
         variants,
+        revision: (current.revision ?? 1) + 1,
         updatedAt: new Date().toISOString(),
       };
       setError(null);
@@ -489,10 +494,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   );
 
   const publishedProducts = useMemo(
-    () =>
-      listings
-        .filter((listing) => listing.status === "published")
-        .map(listingToProduct),
+    () => listings.filter(isListingLive).map(listingToProduct),
     [listings],
   );
 
@@ -822,6 +824,38 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     addPhoto,
     removePhoto,
     updateStock,
+    setListingVisibility: async (id, revision, paused) => {
+      setError(null);
+      try {
+        const current = latestListings.current.find(
+          (listing) => listing.id === id,
+        );
+        if (!current)
+          throw new ProductInputError(
+            "Product unavailable. Refresh your workspace.",
+          );
+        const next = changeListingVisibility(
+          account,
+          current,
+          revision,
+          paused,
+          new Date().toISOString(),
+        );
+        const nextListings = latestListings.current.map((listing) =>
+          listing.id === id ? next : listing,
+        );
+        // Use the same atomic browser snapshot as private content proposals.
+        commitContentWorkspace(latestChanges.current, nextListings);
+        return next;
+      } catch (error) {
+        setError(
+          error instanceof ProductInputError
+            ? error.message
+            : "Shop visibility could not be saved in this browser.",
+        );
+        return null;
+      }
+    },
     submitForReview,
     reviewListing,
     getListing,

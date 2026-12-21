@@ -269,9 +269,18 @@ function ContentWorkspace() {
         >
           Product &amp; stock
         </Link>
-        <Link className="btn btn-secondary" href={`/products/${listing.slug}`}>
-          View in shop
-        </Link>
+        {!listing.paused ? (
+          <Link
+            className="btn btn-secondary"
+            href={`/products/${listing.slug}`}
+          >
+            View in shop
+          </Link>
+        ) : (
+          <p className="muted">
+            Paused in shop · You can continue this content update.
+          </p>
+        )}
         <button
           className="btn btn-secondary"
           disabled={busy}

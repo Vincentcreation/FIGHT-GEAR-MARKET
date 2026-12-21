@@ -12,6 +12,7 @@ export function CartView() {
   const router = useRouter();
   const {
     brandGroups,
+    unavailableCart,
     cartSubtotalUsd,
     commissionRate,
     hydrated,
@@ -27,7 +28,7 @@ export function CartView() {
     return <p className="muted">Loading cart…</p>;
   }
 
-  if (brandGroups.length === 0) {
+  if (brandGroups.length === 0 && unavailableCart.length === 0) {
     return (
       <div className="empty-state">
         <h1>Cart is empty</h1>
@@ -63,6 +64,34 @@ export function CartView() {
             place a separate simulated order for each brand.
           </p>
         </header>
+        {unavailableCart.length ? (
+          <section
+            className="unavailable-cart"
+            aria-label="Unavailable cart items"
+          >
+            <h2>Some items are unavailable</h2>
+            <p>
+              These saved items are excluded from totals and checkout. Remove
+              them or return later to check availability.
+            </p>
+            <ul>
+              {unavailableCart.map((item, index) => (
+                <li key={`${item.productId}:${item.variantId}`}>
+                  <span>Unavailable product · Quantity {item.quantity}</span>
+                  <button
+                    className="text-btn"
+                    aria-label={`Remove unavailable item ${index + 1}`}
+                    onClick={() =>
+                      removeFromCart(item.productId, item.variantId)
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {brandGroups.length > 1 ? (
           <aside className="callout" role="note">

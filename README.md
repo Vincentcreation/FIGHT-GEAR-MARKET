@@ -44,6 +44,7 @@ npm run verify:account-access # profile validation, recovery windows and authent
 npm run verify:product-details # product facts, measurement units and variant/chart consistency
 npm run verify:supplier-catalog # scoped inventory filters, pagination and spreadsheet-safe CSV export
 npm run verify:listing-changes # private content drafts, roles, revisions and publication rules
+npm run verify:listing-visibility # supplier pause/resume, scoped filters and content independence
 npm run verify:production     # start a previously built app, run its suite, then stop it
 ```
 
@@ -498,6 +499,50 @@ in demo and connected HTTP-double modes. Connected tests also simulate responses
 lost after create/approval and recover via refresh. No hosted Supabase migration,
 real account, email, payment, shipment or inventory deduction is activated.
 
+### Pause and resume published products
+
+Published supplier product editors include **Shop visibility** controls. The
+owning supplier can **Pause product** to hide it from the storefront, brand
+pages and direct public product routes, then **Resume product** when ready.
+Publication approval and temporary visibility are separate: a paused product
+retains its published status, identity, stock, prices, photos and reviewed content.
+Drafts, initial reviews and rejected products cannot use these controls to publish.
+Admins see the paused state and retain their existing review permissions.
+
+Suppliers can keep updating stock and submitting content corrections while paused.
+An admin content approval preserves the pause; only the supplier's explicit
+resume restores shop visibility. Supplier catalogs have a separate **Shop
+visibility** filter, and inventory-review CSVs include a `shop_visibility` column
+(`live`, `paused` or `unpublished`) alongside the publication status.
+
+Paused products are excluded from new delivery requests and from availability
+checks before accepting an earlier quote, including when the buyer is also the
+owning supplier. Already accepted orders can still ship, be received and enter
+support/return workflows using their original immutable item snapshots. A saved
+cart retains unavailable items in a clearly marked section excluded from totals
+and checkout; they become eligible again when the product resumes. This remains
+a simulation without inventory reservation, deduction or real payments.
+
+The local migration adds a pause flag and a guarded visibility command. The
+INVOKER RPC requires the current listing revision and an explicit target state;
+repeated/stale commands and mixed content/visibility patches are rejected.
+Supplier ownership and publication protections remain enforced in PostgreSQL.
+RLS hides paused listings and new public photo reads from visitors, Auth-only
+buyers and foreign suppliers. Owners/admins retain private access. Previously
+issued five-minute photo links expire normally; a pause does not revoke those
+existing signed links or copies a visitor already downloaded. Existing tabs and
+caches need a refresh to reflect a visibility change. Refresh also recovers an
+uncertain write acknowledgement without automatically toggling the product again.
+
+Fourteen unit tests cover visibility, role/revision guards, preserved content and
+scoped catalog/CSV behavior. Isolated PostgreSQL checks cover direct-command
+restrictions, RLS/photo access, paused stock/content review, pre-acceptance blocks,
+already accepted fulfilment/support and restored shopping after resume. Demo and
+connected browser suites verify the full UI at 375px/1440px, unavailable saved
+carts, actual filtered CSV downloads and content approval while paused. Connected
+tests simulate a response lost after pausing and recover through refresh.
+No hosted project, migration, photo bucket, email or payment service is activated.
+
 ### Supplier catalog workspace
 
 The **Your products** section in `/supplier` searches loaded supplier listings by
@@ -518,7 +563,7 @@ rules still control all writes.
 
 **Export matching inventory CSV** downloads one row per variant across every
 matching loaded product, including results beyond the current page. The fixed
-fields are listing ID, name, category, status, variant label, SKU, USD price,
+fields are listing ID, name, category, publication status, shop visibility, variant label, SKU, USD price,
 stock and content gaps. It excludes other brands, review comments, image paths,
 applications, private contacts and customer/order data. UTF-8/BOM output supports
 quoted, multiline and international text. Formula-like text prefixes, including

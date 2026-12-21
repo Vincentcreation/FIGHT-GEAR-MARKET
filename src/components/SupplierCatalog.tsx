@@ -194,6 +194,24 @@ function SupplierCatalogWorkspace() {
             ))}
           </select>
         </label>
+        <label htmlFor="supplier-catalog-visibility">
+          <span id="supplier-catalog-visibility-label">Shop visibility</span>
+          <select
+            id="supplier-catalog-visibility"
+            aria-labelledby="supplier-catalog-visibility-label"
+            value={filters.visibility}
+            onChange={(e) =>
+              update(
+                "visibility",
+                e.target.value as SupplierCatalogFilters["visibility"],
+              )
+            }
+          >
+            <option value="">All visibility</option>
+            <option value="live">Live in shop</option>
+            <option value="paused">Paused in shop</option>
+          </select>
+        </label>
         <label htmlFor="supplier-catalog-inventory">
           <span id="supplier-catalog-inventory-label">Inventory filter</span>
           <select
@@ -314,6 +332,11 @@ function SupplierCatalogWorkspace() {
                     {CATEGORY_LABELS[listing.category]} ·{" "}
                     {listing.variants.length} variant
                     {listing.variants.length === 1 ? "" : "s"}
+                    {listing.status === "published"
+                      ? listing.paused
+                        ? " · Paused in shop"
+                        : " · Live in shop"
+                      : ""}
                   </p>
                   {listingChanges
                     .filter(
@@ -372,7 +395,7 @@ function SupplierCatalogWorkspace() {
                   >
                     Open
                   </Link>
-                  {listing.status === "published" ? (
+                  {listing.status === "published" && !listing.paused ? (
                     <Link
                       href={`/products/${listing.slug}`}
                       className="text-btn"

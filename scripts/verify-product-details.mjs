@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { verifyContentUpdatesBrowser } from "./lib/verify-content-updates-browser.mjs";
+import { verifyVisibilityBrowser } from "./lib/verify-visibility-browser.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
 const connected = process.env.NEXT_PUBLIC_FGM_DATA_MODE === "supabase";
@@ -50,7 +51,13 @@ const brands = [
   },
 ];
 const listings = [];
-const fixture = { changes: [], dropCreateAck: false, dropApproveAck: false };
+const fixture = {
+  changes: [],
+  dropCreateAck: false,
+  dropApproveAck: false,
+  dropVisibilityAck: false,
+  visibilityWrites: 0,
+};
 const content = (row) => ({
   name: row.name,
   summary: row.summary,
@@ -118,7 +125,7 @@ async function api(route) {
       return reply(
         listings.filter(
           (row) =>
-            row.status === "published" ||
+            (row.status === "published" && !row.paused) ||
             account?.role === "admin" ||
             row.brand_id === account?.brand_id,
         ),
@@ -135,6 +142,7 @@ async function api(route) {
         status: "draft",
         revision: 1,
         content_version: 1,
+        paused: false,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         submitted_at: null,
@@ -157,6 +165,33 @@ async function api(route) {
       revision: row.revision + 1,
       updated_at: new Date().toISOString(),
     });
+    return single(row);
+  }
+  if (url.pathname === "/rest/v1/rpc/set_listing_visibility") {
+    const input = req.postDataJSON(),
+      row = listings.find((item) => item.id === input.p_listing_id);
+    assert.equal(account?.role, "supplier");
+    assert.equal(row?.brand_id, account.brand_id);
+    assert.equal(row?.status, "published");
+    assert.equal(row.revision, input.p_expected_revision);
+    assert.equal(typeof input.p_paused, "boolean");
+    assert.notEqual(row.paused, input.p_paused);
+    assert.deepEqual(Object.keys(input).sort(), [
+      "p_expected_revision",
+      "p_listing_id",
+      "p_paused",
+    ]);
+    fixture.visibilityWrites++;
+    writes++;
+    Object.assign(row, {
+      paused: input.p_paused,
+      revision: row.revision + 1,
+      updated_at: new Date().toISOString(),
+    });
+    if (fixture.dropVisibilityAck) {
+      fixture.dropVisibilityAck = false;
+      return reply({ message: "Fixture response lost after commit" }, 503);
+    }
     return single(row);
   }
   if (url.pathname === "/rest/v1/rpc/review_marketplace_listing") {
@@ -524,6 +559,17 @@ try {
     editPath,
     productPath,
     fixture,
+  });
+  await verifyVisibilityBrowser({
+    page,
+    base,
+    connected,
+    choose,
+    fits,
+    editPath,
+    productPath,
+    fixture,
+    pageAt,
   });
   const blank = await pageAt("/portal");
   if (connected) {

@@ -34,6 +34,7 @@ import {
   saveDraft,
   saveStock,
   submitDraft,
+  setListingVisibility,
   type PortalSnapshot,
 } from "@/lib/supabase/portal";
 import { PortalContext, type PortalContextValue } from "./portal-context";
@@ -44,6 +45,7 @@ import {
   advanceContentUpdate,
 } from "@/lib/supabase/listing-changes";
 import type { ListingChange } from "@/lib/listing-changes";
+import { isListingLive } from "@/lib/listing-visibility";
 import {
   assertImportConflicts,
   prepareImportedDrafts,
@@ -318,7 +320,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
       const products = latest.current.products.filter(
         (product) => product.id !== result.id,
       );
-      if (result.status === "published") products.unshift(result);
+      if (isListingLive(result)) products.unshift(result);
       // Invalidate reads started before the write completed.
       ++version.current;
       latest.current = { ...latest.current, listings, products };
@@ -676,6 +678,22 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
         );
         if (!current) throw new Error("Listing unavailable.");
         return saveStock(getBrowserSupabase(), current, variants);
+      }),
+    setListingVisibility: (id, revision, paused) =>
+      mutate(() => {
+        const current = latest.current.listings.find(
+          (listing) => listing.id === id,
+        );
+        if (!current)
+          throw new ProductInputError(
+            "Product unavailable. Refresh your workspace.",
+          );
+        return setListingVisibility(
+          getBrowserSupabase(),
+          current,
+          revision,
+          paused,
+        );
       }),
     submitForReview: (id) =>
       mutate(() => {

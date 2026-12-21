@@ -46,6 +46,7 @@ jobs:
       - run: npm run verify:product-details
       - run: npm run verify:supplier-catalog
       - run: npm run verify:listing-changes
+      - run: npm run verify:listing-visibility
       - if: matrix.mode == 'demo'
         run: npm run verify:supplier-database
       - run: npx playwright install --with-deps chromium

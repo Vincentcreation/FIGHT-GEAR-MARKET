@@ -17,6 +17,7 @@ import type { Variant } from "@/lib/types";
 import { ProductInputError, validateVariants } from "@/lib/product-validation";
 import { normalizeProductDetails } from "@/lib/product-details";
 import { ProductDetailsEditor } from "@/components/ProductDetailsEditor";
+import { ListingVisibilityControls } from "@/components/ListingVisibilityControls";
 
 type VariantFields = Omit<Variant, "priceUsd" | "stock"> & {
   priceUsd: string;
@@ -172,6 +173,7 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
               : "Your listing is locked during review."}
         </p>
       </header>
+      <ListingVisibilityControls listing={listing} />
       {listing.status === "published" ? (
         <p className="callout">
           <Link href={`/supplier/products/${listing.id}/changes`}>
@@ -501,7 +503,7 @@ function ListingEditor({ listing }: { listing: PortalListing }) {
             {busy ? "Saving…" : "Submit for review"}
           </button>
         ) : null}
-        {listing.status === "published" ? (
+        {listing.status === "published" && !listing.paused ? (
           <Link href={"/products/" + listing.slug} className="btn btn-primary">
             View in catalog
           </Link>

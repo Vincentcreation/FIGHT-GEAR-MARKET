@@ -45,6 +45,12 @@ function ContentReview({
       aria-label={`Review content update for ${listing.name}`}
     >
       <h3>{listing.name}</h3>
+      {listing.paused ? (
+        <p className="callout">
+          Paused in shop. Approving this correction keeps the product paused
+          until the supplier resumes it.
+        </p>
+      ) : null}
       <p className="muted">
         {brands.find((item) => item.id === change.brandId)?.name ??
           change.brandId}{" "}

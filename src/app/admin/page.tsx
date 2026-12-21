@@ -166,9 +166,14 @@ function AdminReviewBoard() {
                     <p className="muted">
                       {brand?.name ?? listing.brandId} ·{" "}
                       {LISTING_STATUS_LABELS[listing.status]}
+                      {listing.status === "published"
+                        ? listing.paused
+                          ? " · Paused in shop"
+                          : " · Live in shop"
+                        : ""}
                     </p>
                   </div>
-                  {listing.status === "published" ? (
+                  {listing.status === "published" && !listing.paused ? (
                     <Link
                       href={`/products/${listing.slug}`}
                       className="btn btn-secondary"

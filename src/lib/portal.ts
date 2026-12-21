@@ -23,6 +23,7 @@ export type PortalListing = Product & {
   source: "supplier";
   revision?: number;
   contentVersion?: number;
+  paused?: boolean;
 };
 
 export const PORTAL_ACCOUNTS: PortalAccount[] = [

@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import type { PortalAccount, PortalListing } from "./portal";
 import { normalizeProductDetails } from "./product-details";
 import { CATEGORY_LABELS, type Category } from "./types";
+import { listingShopVisibility } from "./listing-visibility";
 
 export const LOW_STOCK_THRESHOLD = 3;
 export const CATALOG_PAGE_SIZE = 10;
@@ -26,6 +27,7 @@ export type SupplierCatalogEntry = {
 export type SupplierCatalogFilters = {
   search: string;
   status: "" | PortalListing["status"];
+  visibility: "" | "live" | "paused";
   category: "" | Category;
   inventory: "" | "out" | "low" | "partial";
   content: "" | "gaps" | "photos" | "size-guide" | "complete";
@@ -34,6 +36,7 @@ export type SupplierCatalogFilters = {
 export const defaultCatalogFilters = (): SupplierCatalogFilters => ({
   search: "",
   status: "",
+  visibility: "",
   category: "",
   inventory: "",
   content: "",
@@ -118,6 +121,8 @@ export function filterSupplierCatalog(
       return (
         terms.every((term) => text.includes(term)) &&
         (!filters.status || listing.status === filters.status) &&
+        (!filters.visibility ||
+          listingShopVisibility(listing) === filters.visibility) &&
         (!filters.category || listing.category === filters.category) &&
         (!filters.inventory ||
           (filters.inventory === "out"
@@ -192,6 +197,7 @@ export function supplierInventoryCsv(
         listing.name,
         CATEGORY_LABELS[listing.category],
         listing.status,
+        listingShopVisibility(listing),
         variant.label,
         variant.sku,
         variant.priceUsd.toFixed(2),
@@ -208,6 +214,7 @@ export function supplierInventoryCsv(
         "product_name",
         "category",
         "status",
+        "shop_visibility",
         "variant_label",
         "sku",
         "price_usd",

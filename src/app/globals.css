@@ -2443,6 +2443,12 @@ button:disabled {
 .content-update-note textarea { width: 100%; min-width: 0; border: 1px solid var(--line); padding: .8rem; font: inherit; }
 .content-update-history { margin: 1rem 0; }
 .content-update-history summary { cursor: pointer; font-weight: 600; }
+.listing-visibility { border: 1px solid var(--line); background: white; padding: 1.25rem; margin: 1.25rem 0; min-width: 0; }
+.listing-visibility h2 { margin: 0 0 .5rem; }
+.listing-visibility .action-row { margin-top: 1rem; }
+.unavailable-cart { padding: 1.25rem; margin-bottom: 1.25rem; border: 1px solid var(--line); background: var(--ivory); }
+.unavailable-cart ul { list-style: none; padding: 0; }
+.unavailable-cart li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
 @media (max-width: 720px) { .content-update-comparison { grid-template-columns: 1fr; } }
 .supplier-catalog .section__head { align-items: end; margin-bottom: 0; }
 .supplier-catalog h2 { font-family: var(--font-display), sans-serif; font-size: 2rem; text-transform: uppercase; margin: 0; }

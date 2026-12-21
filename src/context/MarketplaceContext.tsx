@@ -31,6 +31,7 @@ type CartLine = CartItem & {
 
 type MarketplaceContextValue = {
   cart: CartItem[];
+  unavailableCart: CartItem[];
   commissionRate: number;
   orders: SimulatedOrder[];
   hydrated: boolean;
@@ -349,6 +350,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   const value: MarketplaceContextValue = {
     cart,
+    unavailableCart: cart.filter(
+      (item) =>
+        !resolveProduct(item.productId) ||
+        !resolveVariant(item.productId, item.variantId),
+    ),
     commissionRate,
     orders,
     hydrated: hydrated && catalogHydrated,

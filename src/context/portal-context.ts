@@ -88,6 +88,11 @@ export type PortalContextValue = {
     id: string,
     variants: Variant[],
   ) => Promise<PortalListing | null>;
+  setListingVisibility: (
+    id: string,
+    revision: number,
+    paused: boolean,
+  ) => Promise<PortalListing | null>;
   submitForReview: (id: string) => Promise<PortalListing | null>;
   reviewListing: (
     id: string,

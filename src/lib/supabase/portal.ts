@@ -14,6 +14,7 @@ import type { SupplierApplication } from "@/lib/supplier-applications";
 import { normalizeProductDetails } from "@/lib/product-details";
 import { toListingChange, type ListingChangeRow } from "./listing-changes";
 import type { ListingChange } from "../listing-changes";
+import { isListingLive } from "../listing-visibility";
 import {
   PHOTO_BUCKET,
   MAX_PHOTOS,
@@ -42,6 +43,7 @@ type ListingRow = {
   status: PortalListing["status"];
   revision: number;
   content_version?: number;
+  paused?: boolean;
   created_at: string;
   updated_at: string;
   submitted_at: string | null;
@@ -74,6 +76,7 @@ function toListing(row: ListingRow, note?: string): PortalListing {
     status: row.status,
     revision: row.revision,
     contentVersion: row.content_version ?? 1,
+    paused: row.paused ?? false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     submittedAt: row.submitted_at ?? undefined,
@@ -153,9 +156,7 @@ export async function readPortal(
       (listing) =>
         account?.role === "admin" || listing.brandId === account?.brandId,
     ),
-    products: listings
-      .filter((listing) => listing.status === "published")
-      .map(listingToProduct),
+    products: listings.filter(isListingLive).map(listingToProduct),
   };
 }
 
@@ -327,6 +328,32 @@ export async function saveStock(
   if (error) throw error;
   if (!data) throw new Error("Listing changed; refresh before saving stock.");
   return toListing(data, current.reviewNote);
+}
+
+export async function setListingVisibility(
+  client: SupabaseClient,
+  current: PortalListing,
+  revision: number,
+  paused: boolean,
+) {
+  if (
+    current.status !== "published" ||
+    (current.revision ?? 1) !== revision ||
+    typeof paused !== "boolean" ||
+    (current.paused ?? false) === paused
+  )
+    throw new ProductInputError(
+      "Refresh the product before changing its shop visibility.",
+    );
+  const { data, error } = await client
+    .rpc("set_listing_visibility", {
+      p_listing_id: current.id,
+      p_expected_revision: revision,
+      p_paused: paused,
+    })
+    .single();
+  if (error) throw error;
+  return toListing(data as ListingRow, current.reviewNote);
 }
 
 export async function submitDraft(

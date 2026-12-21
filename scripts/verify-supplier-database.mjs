@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { verifySupportDatabase } from "./lib/verify-support-database.mjs";
 import { verifyProductDetailsDatabase } from "./lib/verify-product-details-database.mjs";
 import { verifyListingChangesDatabase } from "./lib/verify-listing-changes-database.mjs";
+import { verifyListingVisibilityDatabase } from "./lib/verify-listing-visibility-database.mjs";
 
 const db = new PGlite();
 const users = {
@@ -1469,6 +1470,20 @@ try {
     ok,
     denied,
     deliveryCreate,
+  });
+
+  await verifyListingVisibilityDatabase({
+    db,
+    supplier,
+    other,
+    admin,
+    buyer,
+    stranger,
+    anon,
+    ok,
+    denied,
+    deliveryCreate,
+    deliveryAction,
   });
 
   const permissions = await db.query(`select
