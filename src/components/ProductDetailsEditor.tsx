@@ -97,8 +97,9 @@ export function ProductDetailsEditor({
         </button>
       </section>
       <label>
-        Care instructions
+        <span id="product-care-label">Care instructions</span>
         <textarea
+          aria-labelledby="product-care-label"
           rows={3}
           maxLength={2000}
           value={value.careInstructions}
@@ -108,8 +109,9 @@ export function ProductDetailsEditor({
         />
       </label>
       <label>
-        Fit notes
+        <span id="product-fit-label">Fit notes</span>
         <textarea
+          aria-labelledby="product-fit-label"
           rows={3}
           maxLength={1500}
           value={value.fitNotes}
@@ -158,8 +160,9 @@ export function ProductDetailsEditor({
             </select>
           </label>
           <label>
-            How to measure
+            <span id="product-measuring-label">How to measure</span>
             <textarea
+              aria-labelledby="product-measuring-label"
               rows={3}
               maxLength={1000}
               value={guide.instructions}

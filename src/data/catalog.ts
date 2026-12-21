@@ -727,7 +727,11 @@ function illustrativeDetails(product: Product): ProductDetails {
             instructions:
               product.category === "shin-guards"
                 ? "Sample pad lengths measured along the front. These numbers illustrate the chart only."
-                : "Sample measurements with the garment laid flat. Relaxed waist is the sample waistband circumference; chest width is measured across the front. These numbers illustrate the chart only.",
+                : product.category === "gis"
+                  ? "Sample jacket and trouser lengths with the garment laid flat. These numbers illustrate the chart only."
+                  : product.category === "rashguards"
+                    ? "Sample chest width across the front and body length with the garment laid flat. These numbers illustrate the chart only."
+                    : "Sample waistband circumference at rest and outer seam length. These numbers illustrate the chart only.",
             rows: [
               ...new Set(product.variants.map((variant) => variant.label)),
             ].map((label, index) => ({
