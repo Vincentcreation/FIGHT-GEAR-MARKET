@@ -16,7 +16,7 @@ Pilot preparation: [ROADMAP.md](./ROADMAP.md) · [POINT-DE-REPRISE.md](./POINT-D
 ## Start
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -76,6 +76,12 @@ The catalog supports text/SKU search, discipline, category and brand filters,
 price/name sorting, and an in-stock filter. Filters are encoded in shareable URLs.
 The home page uses one compact brand mark, a training hero, discipline cards and
 a selection spanning both striking and grappling.
+
+On mobile, the category, discipline and brand controls open from **Filters**;
+desktop refinements remain visible. Search follows the URL through back/forward
+navigation. The cart shows a total per brand and keeps commission settings in an
+optional **Commission demo** panel. An empty supplier workspace links directly to
+the first product or CSV import, and admin review queues precede operations.
 
 `public/images/demo` contains generated, generic illustrative imagery for the
 fictional seed products. These are not supplier photographs. Only demo seed

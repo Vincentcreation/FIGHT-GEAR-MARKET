@@ -53,7 +53,24 @@ Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle
 - [ ] **Technique + exploitant — paiement :** confirmer le flux avec le prestataire et réaliser ses essais d'annulation/remboursement/rapprochement dans le périmètre autorisé. La simulation n'encaisse, ne rembourse et ne réserve aucun stock.
 - [ ] **Vincent — décision d'ouverture :** approuver explicitement la mise en service seulement quand les preuves techniques et commerciales ci-dessus sont réunies. Cette mission livre une démo validée, pas une boutique ouverte aux paiements.
 
-## Parcours à présenter aux partenaires
+## Présentation courte — 18 minutes
+
+Utiliser uniquement des coordonnées fictives et des visuels de démonstration ou autorisés. Les changements de compte ci-dessous appartiennent à la démo locale.
+
+| Durée | Ce que le fournisseur doit comprendre | Action à montrer |
+| --- | --- | --- |
+| 2 min | L'identité de FGM et les disciplines couvertes | Accueil, catalogue et version mobile |
+| 3 min | Ce que voit son client et le prix affiché | Recherche, fiche, variante, total du panier et confirmation simulée |
+| 3 min | Comment sa marque rejoint FGM | `/sell`, candidature fictive puis correction/approbation admin |
+| 4 min | Comment il prépare ses produits | Espace fournisseur, première fiche ou CSV, prévisualisation, photos, variantes, prix et stock |
+| 3 min | Ce que FGM valide avant publication | Soumission, relecture admin, correction éventuelle puis fiche publique ; montrer où mettre en pause |
+| 3 min | Si ce parcours lui convient | Recueillir ses questions, les informations disponibles et son accord pour fournir cinq à dix modèles |
+
+Garder devis, retours et tableaux de gestion pour les questions qui le justifient. La rencontre ne fixe pas à elle seule les conditions commerciales ni une date de mise en vente.
+
+## Parcours complets de vérification
+
+Ces scénarios servent à répéter et vérifier la démo ; ils ne sont pas tous à dérouler lors du premier entretien.
 
 1. Ouvrir l'accueil, puis explorer Striking, Grappling et Training.
 2. Rechercher un produit, trier les prix, filtrer la catégorie et la marque.
@@ -93,7 +110,7 @@ Les pages d'information du site décrivent la démonstration et les points à co
 
 ## Premier pilote
 
-- Sélectionner deux ou trois fournisseurs et cinq à dix modèles par fournisseur.
+- Commencer avec un fournisseur et cinq à dix modèles autorisés. Étendre ensuite à deux ou trois fournisseurs seulement après son retour et la validation du parcours.
 - Confirmer un premier marché et chiffrer plusieurs paniers représentatifs.
 - Effectuer une expédition test suivie et mesurer le coût complet, les frais éventuels à réception et le délai réel.
 - Tester un cas d'annulation et de remboursement et le relevé de commission.

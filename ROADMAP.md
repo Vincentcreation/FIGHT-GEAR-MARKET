@@ -9,18 +9,22 @@ Mission du 22 décembre 2026 : une démo professionnelle à présenter aux premi
 - [Validation de départ](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/50847940322) : builds démo/connecté, 170 tests unitaires, 421 contrôles PostgreSQL et parcours navigateur à 375/1440 px réussis.
 - Démo en anglais, 21 produits illustratifs et trois marques fictives. Auth/Storage hébergés et paiements réels non activés.
 
-## Priorités de cette livraison
+## Livraison clôturée — démo validée
+
+Les six priorités P0 ci-dessous sont terminées. Référence validée : `ad9172869e1e6f5583c86fa87d45d722a5c51162` ; [CI démo/connecté réussie](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/51121332656), 170 tests unitaires, 421 contrôles PostgreSQL et parcours complets à 375/1440 px. Aucun service hébergé ni paiement n'est activé.
+
+## Priorités de cette livraison — terminées
 
 | Priorité | Résultat recherché | Preuve de clôture |
 | --- | --- | --- |
-| P0 — vitrine | Conserver une identité lisible et des produits illustrés sur l'accueil ; aucun visuel fictif copié sur un vrai produit fournisseur | Images locales chargées, sélection d'accueil vérifiée même après publication d'une fiche sans photo |
-| P0 — mobile | Accéder rapidement aux produits, ouvrir/fermer les filtres et retrouver une recherche cohérente avec l'URL | Parcours 375/1440 px, navigation au clavier, effacement et retour navigateur |
-| P0 — panier | Comprendre le sous-total, le port fictif et le total par marque ; garder les réglages de commission à disposition pour la présentation | Commande simulée et taux figé inchangés ; montant total explicite |
-| P0 — fournisseur | Trouver immédiatement son catalogue ou comment créer sa première fiche | Première fiche/CSV accessibles ; catalogue avant les tableaux de gestion |
-| P0 — administration | Trouver les candidatures et publications à traiter avant les statistiques | Validation/rejet/correction/publication réussis dans les suites existantes |
-| P0 — continuité | Conserver les instructions, le point de reprise et une checklist exploitable | `AGENTS.md`, `POINT-DE-REPRISE.md`, `LAUNCH-READINESS.md` reliés au README |
+| Terminé — P0 — vitrine | Conserver une identité lisible et des produits illustrés sur l'accueil ; aucun visuel fictif copié sur un vrai produit fournisseur | Images locales chargées, sélection d'accueil vérifiée même après publication d'une fiche sans photo |
+| Terminé — P0 — mobile | Accéder rapidement aux produits, ouvrir/fermer les filtres et retrouver une recherche cohérente avec l'URL | Parcours 375/1440 px, navigation au clavier, effacement et trois cycles retour/avance avec recherche/tri/stock |
+| Terminé — P0 — panier | Comprendre le sous-total, le port fictif et le total par marque ; garder les réglages de commission à disposition pour la présentation | Commande simulée et taux figé inchangés ; montant total explicite |
+| Terminé — P0 — fournisseur | Trouver immédiatement son catalogue ou comment créer sa première fiche | Première fiche/CSV accessibles ; catalogue avant les tableaux de gestion |
+| Terminé — P0 — administration | Trouver les candidatures et publications à traiter avant les statistiques | Validation/rejet/correction/publication réussis dans les suites existantes |
+| Terminé — P0 — continuité | Conserver les instructions, le point de reprise et une checklist exploitable | `AGENTS.md`, `POINT-DE-REPRISE.md`, `LAUNCH-READINESS.md` reliés au README |
 
-Le résultat final et les références des tests de cette livraison figurent dans [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md). La matrice complète de validation reste attachée au commit de la PR.
+Le détail des résultats et les références des tests de cette livraison figurent dans [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md). La matrice complète de validation reste attachée au commit de la PR.
 
 ## Définition de « démo validée »
 

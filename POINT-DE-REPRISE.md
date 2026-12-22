@@ -11,11 +11,43 @@ Mis à jour le 22 décembre 2026. Ce document concerne uniquement Fight Gear Mar
 - Base applicative auditée : `ab2cbd83127200c340cdcb2330a34ccedf905671` ; [CI verte](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/50847940322).
 - Aucune instruction AGENTS préexistante n'a été trouvée dans le dépôt ou ses parents. `AGENTS.md` fixe maintenant les limites de la mission.
 
-## Mission en cours
+## Livraison du pilote
 
-Finaliser la présentation du pilote sans étendre ses fonctions. Les retouches portent sur les filtres mobiles/recherche, la sélection illustrée de l'accueil, le panier, l'entrée fournisseur et l'ordre des tâches d'administration.
+Les retouches essentielles sont implémentées sans nouvelle dépendance, migration ou activation hébergée :
 
-La validation finale de ce changement et son SHA seront consignés ici après les tests. Les résultats de la base ne doivent pas être utilisés comme preuve d'une nouvelle version non testée.
+- Accueil : la petite sélection privilégie les fiches illustrées ; une fiche CSV sans photo reste dans le catalogue sans emprunter une image fictive.
+- Catalogue : filtres repliés sur mobile, cibles de 44 px, recherche synchronisée avec l'URL, retour/avance cohérents, fermeture au clavier et lien d'évitement vers le contenu.
+- Panier : total par marque en USD, champs lisibles et réglages de commission dans un panneau facultatif. Le calcul et la commande restent simulés.
+- Fournisseur : première fiche ou CSV proposés dans un catalogue vide ; catalogue placé avant les tableaux de gestion.
+- Administrateur : candidatures, corrections et publications placées avant les tableaux de gestion.
+- Continuité : instructions du dépôt, roadmap et checklist du premier fournisseur reliées au README. Aucun module supplémentaire n'est nécessaire avant le retour du fournisseur.
+
+## Preuves de validation — démo validée
+
+Référence applicative et scripts validés : `ad9172869e1e6f5583c86fa87d45d722a5c51162` ; [CI complète réussie](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/51121332656).
+
+Les jobs **demo marketplace** (`157867470083`) et **supabase marketplace** (`157867470710`) ont tous deux réussi. Les 170 tests sont des cas uniques, exécutés dans chaque mode ; ne pas les compter comme 340 fonctionnalités distinctes.
+
+| Vérification | Résultat confirmé |
+| --- | --- |
+| Qualité et compilation | Lint, TypeScript et builds de production démo/connecté réussis ; 170 tests unitaires réussis |
+| Base de données isolée | 421 contrôles PGlite avec fixtures Auth/Storage : migrations, permissions, isolation, révisions, transitions, rollback et conservation des historiques |
+| Client | Accueil illustré, recherche/SKU, disciplines, filtres, tri, fiches/variantes/mesures, stock disponible, panier par marque et confirmation simulée |
+| Présentation mobile | Produits accessibles sans dérouler tous les filtres ; cibles de 44 px, total en USD, champs du panier, clavier/lien d'évitement ; trois cycles retour/avance avec recherche, tri, stock et nombre de résultats cohérents |
+| Fournisseur | Première fiche/CSV, candidature, rejet/correction/validation, marque approuvée, brouillons privés, photos persistantes, variantes, stock, import sans doublon et export d'inventaire |
+| Administrateur et isolation | Candidatures/publications prioritaires, rejet et nouvelle soumission, approbation, correction du contenu publié ; autre fournisseur exclu des fiches privées et données de marque |
+| Fonctions conservées | Pause/reprise, commandes déjà acceptées, devis et suivi simulés, support/retours, comptes et tableaux de gestion ; récupération des réponses incertaines par rafraîchissement |
+| Visuel et erreurs | Parcours essentiels à 375 et 1440 px, contrôles de débordement global et d'erreurs JavaScript réussis ; logo PNG, couleurs et fallback texte validés |
+
+Les vérifications locales ont également réussi : lint, `tsc --noEmit`, 170 tests et 421 contrôles PGlite. L'aperçu interactif a confirmé l'accueil illustré, le catalogue et les champs après effacement/retour/avance.
+
+Les assertions navigateur attendent les valeurs et résultats rendus, avec un délai limité ; le changement d'URL seul ne prouve pas la fin d'une navigation React. Elles conservent les valeurs attendues et échouent si l'incohérence persiste.
+
+Les tests connectés utilisent des doublures HTTP locales. Ils ne prouvent pas le fonctionnement d'un vrai service Auth, email ou Storage. Le checkpoint documentaire qui suit n'altère pas le code applicatif vérifié ci-dessus ; vérifier aussi les checks du head réel de la PR avant de reprendre.
+
+## Prochaine action concrète
+
+Préparer une rencontre de **18 minutes avec un fournisseur**, puis obtenir **cinq à dix modèles autorisés** suivant la [checklist précise](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Le [déroulé de présentation](./LAUNCH-READINESS.md#présentation-courte--18-minutes) est prêt. Aucun contact n'a été envoyé. Ne pas commencer un nouveau module avant son retour.
 
 ## Reprendre sans dériver
 
