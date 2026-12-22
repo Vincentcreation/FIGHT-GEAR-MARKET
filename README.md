@@ -2,6 +2,8 @@
 
 Marketplace demo for martial arts equipment and apparel: striking, grappling and everyday training. English storefront, searchable catalog, supplier applications and product management, one-brand simulated orders, and a configurable commission view (1% / 2% / 5%, default 5%).
 
+FGM's launch model focuses on suppliers based in Thailand and direct dispatch from Thailand to North America and other confirmed destinations. Dispatch origin is separate from the country of manufacture: no blanket "Made in Thailand" claim or guaranteed delivery performance is made. Real routes, carriers, tracking, charges and delivery commitments still need supplier confirmation before live sales.
+
 Source plan: [`PLAN-MARKETPLACE.md`](./PLAN-MARKETPLACE.md)
 
 Pilot preparation: [ROADMAP.md](./ROADMAP.md) · [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md) · [AGENTS.md](./AGENTS.md) · [first supplier checklist](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel).

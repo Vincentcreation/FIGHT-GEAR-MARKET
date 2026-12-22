@@ -21,6 +21,7 @@ Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle
 | À obtenir | Preuve et critère d'acceptation | Responsable |
 | --- | --- | --- |
 | Identité de marque | Nom public, ville/pays, description courte, site éventuel et personne habilitée ; coordonnées privées distinctes de la page publique | Fournisseur + Vincent |
+| Ancrage thaïlandais | Fournisseur établi en Thaïlande et adresse réelle de départ des colis en Thaïlande confirmées ; vérifier séparément le pays de fabrication de chaque modèle avant toute mention « Made in Thailand » | Fournisseur + Vincent |
 | Droits de publication | Accord écrit autorisant FGM à présenter les marques, textes et photos des modèles retenus ; pays/restrictions de vente précisés | Fournisseur + Vincent |
 | Cinq à dix modèles | Nom, catégorie, description, matières/entretien/coupe et référence fournisseur pour chaque modèle | Fournisseur |
 | Variantes | Une ligne par taille/poids/couleur vendable ; SKU stable et unique, prix/devise et stock confirmé | Fournisseur |
@@ -48,7 +49,7 @@ Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle
 ### Avant toute vente réelle
 
 - [ ] **Vincent + fournisseur — entente :** identifier l'exploitant, le vendeur sur facture, la commission/marge réelle, sa base, les frais assumés, le calendrier de règlement et les ajustements en cas de retour.
-- [ ] **Fournisseur + Vincent — transport :** retenir un premier pays, un prix livré et un délai confirmés ; préciser droits/taxes/importation, suivi, colis perdu et responsable de chaque étape. Ne pas promettre « livraison partout » sans ces éléments.
+- [ ] **Fournisseur + Vincent — transport :** confirmer un départ de Thaïlande, un premier pays de destination, un prix livré, un transporteur, un suivi et un délai estimé ; préciser droits/taxes/importation, colis perdu et responsable de chaque étape. Effectuer un envoi pilote avant d'annoncer une fiabilité démontrée ou un délai garanti. Ne pas promettre « livraison partout » sans ces éléments.
 - [ ] **Fournisseur + Vincent — support et retours :** fixer un contact qui répond, les délais, l'adresse de retour, les motifs acceptés et qui paie les frais ; confirmer les informations commerciales/légales avec les personnes compétentes.
 - [ ] **Technique + exploitant — paiement :** confirmer le flux avec le prestataire et réaliser ses essais d'annulation/remboursement/rapprochement dans le périmètre autorisé. La simulation n'encaisse, ne rembourse et ne réserve aucun stock.
 - [ ] **Vincent — décision d'ouverture :** approuver explicitement la mise en service seulement quand les preuves techniques et commerciales ci-dessus sont réunies. Cette mission livre une démo validée, pas une boutique ouverte aux paiements.

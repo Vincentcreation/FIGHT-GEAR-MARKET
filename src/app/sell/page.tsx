@@ -280,11 +280,13 @@ export default function SellPage() {
   return (
     <div className="portal-page">
       <header className="page-intro">
-        <p className="eyebrow">For martial arts brands</p>
+        <p className="eyebrow">For Thailand-based martial arts brands</p>
         <h1>Sell on Fight Gear Market</h1>
         <p>
-          Bring your martial arts equipment and apparel to one marketplace. Tell
-          us about your brand so our team can review your application.
+          Bring your Thailand-based brand to fighters in North America and
+          beyond. Our launch model is direct shipping from Thailand. Tell us
+          about your martial arts equipment and apparel so our team can review
+          your application.
         </p>
         <p className="muted">
           Submitting an application does not publish a brand or product. Selling

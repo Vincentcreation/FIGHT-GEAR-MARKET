@@ -23,7 +23,7 @@ const body = Manrope({
 export const metadata: Metadata = {
   title: "Fight Gear Market",
   description:
-    "Explore Fight Gear Market, a preview marketplace for striking, grappling and training equipment, apparel and supplier brands.",
+    "Explore martial arts gear from Thailand-based suppliers. FGM is a preview marketplace built for direct shipping from Thailand to North America and beyond.",
 };
 
 export default function RootLayout({

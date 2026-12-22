@@ -37,6 +37,8 @@ Le détail des résultats et les références des tests de cette livraison figur
 
 ## Prochaine étape après validation
 
+Positionnement retenu : fournisseurs basés en Thaïlande et expédition directe depuis la Thaïlande, d'abord vers l'Amérique du Nord puis d'autres destinations confirmées. L'accueil, le catalogue, le footer, les pages About/Help/Sell et les métadonnées portent ce message, en gardant frappe, grappling et entraînement. Le pays de fabrication reste à vérifier par modèle ; la fiabilité et les délais réels doivent être prouvés avant toute garantie.
+
 Présenter la démo à **un fournisseur pilote**, recueillir son retour et obtenir un petit catalogue autorisé (cible : cinq à dix modèles). Utiliser la [checklist du premier fournisseur](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Aucun contact externe n'est envoyé automatiquement.
 
 L'ouverture de comptes réels partagés exige ensuite un environnement dédié explicitement autorisé, des essais Auth/Storage hébergés et des droits vérifiés avec des comptes distincts. Les ventes exigent en plus les accords, le transport, les retours, le paiement et les responsabilités confirmés.

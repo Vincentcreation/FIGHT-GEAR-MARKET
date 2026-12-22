@@ -24,8 +24,24 @@ export default function AboutPage() {
         <h2>One place. More disciplines.</h2>
         <p>
           The goal is a focused marketplace for martial arts equipment and
-          apparel: striking essentials, grappling gear and everyday training
-          kit, presented under each supplier&apos;s own brand.
+          apparel from suppliers based in Thailand: striking essentials,
+          grappling gear and everyday training kit, under each
+          supplier&apos;s own brand.
+        </p>
+        <h2>From Thailand to your training.</h2>
+        <p>
+          Our launch model is direct shipping from Thailand to North America
+          and other confirmed destinations. Every supplier will be based in
+          Thailand and dispatch its FGM orders from Thailand. A product&apos;s
+          country of manufacture is separate and must be confirmed individually.
+        </p>
+        <h2>Clear delivery information.</h2>
+        <p>
+          Before live sales, we will confirm dispatch locations, carriers,
+          tracking, estimated delivery times, shipping costs and responsibility
+          for import charges with each supplier. These details will be shown
+          before a live order is placed. Routes and delivery commitments are
+          still being prepared.
         </p>
         <h2>A careful first collection.</h2>
         <p>

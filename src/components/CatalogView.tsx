@@ -19,8 +19,8 @@ export function CatalogView({ filters }: { filters: BrowseFilters }) {
           <p className="eyebrow">Find your next training kit</p>
           <h1>Martial arts gear</h1>
           <p>
-            From the bag to the mats. Explore equipment and apparel by
-            discipline, category and brand.
+            From Thailand to your next session. Explore gear from Thailand-based
+            suppliers by discipline, category and brand.
           </p>
         </div>
         <Link href="/help" className="section-link">

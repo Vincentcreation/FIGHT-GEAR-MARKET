@@ -47,6 +47,16 @@ Les tests connectés utilisent des doublures HTTP locales. Ils ne prouvent pas l
 
 ## Prochaine action concrète
 
+### Positionnement Thaïlande
+
+La retouche éditoriale demandée après le pilote met en avant **« From Thailand. For every round. »** : fournisseurs basés en Thaïlande et modèle d'expédition directe depuis ce pays vers l'Amérique du Nord et d'autres destinations confirmées. Elle couvre accueil, catalogue, footer, About, Help, Sell et description SEO. La FAQ distingue expédition et fabrication ; les routes, transporteurs, suivi et engagements de livraison restent à confirmer avant vente. Aucune garantie de fiabilité ni origine de fabrication universelle n'est ajoutée.
+
+Cette retouche ne change ni données de démo, ni logique, ni permissions, ni services. Sa référence est le commit de cette mise à jour ; consulter les [checks du head de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks) pour les builds et parcours correspondants. Les références chiffrées ci-dessus documentent le pilote validé avant cette retouche. Le premier fournisseur doit maintenant confirmer son établissement et le départ des colis en Thaïlande, plus l'origine de fabrication propre à chaque produit, suivant la checklist mise à jour.
+
+Pour cette retouche, les vérifications locales sous Node.js 22 ont réussi : lint, TypeScript, 170 tests unitaires et 421 contrôles PostgreSQL isolés. Le build local reste soumis à la limite Google Fonts déjà documentée ; les builds et parcours compilés sont vérifiés dans la CI de la PR.
+
+### Rencontre fournisseur
+
 Préparer une rencontre de **18 minutes avec un fournisseur**, puis obtenir **cinq à dix modèles autorisés** suivant la [checklist précise](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Le [déroulé de présentation](./LAUNCH-READINESS.md#présentation-courte--18-minutes) est prêt. Aucun contact n'a été envoyé. Ne pas commencer un nouveau module avant son retour.
 
 ## Reprendre sans dériver

@@ -7,7 +7,7 @@ export function SiteFooter() {
         <div>
           <p className="site-footer__name">Fight Gear Market</p>
           <p className="site-footer__tagline">
-            For every discipline. For every round.
+            Thailand-based suppliers. Gear for every discipline.
           </p>
           <p className="site-footer__note">
             Local demo. One brand per simulated order.

@@ -7,6 +7,7 @@
 - Read `ROADMAP.md`, `POINT-DE-REPRISE.md`, `LAUNCH-READINESS.md` and the relevant README sections. Preserve the user's changes and existing business decisions.
 - Deliver a convincing supplier demo first: storefront, catalog, product variants/photos, one-brand simulated cart, supplier application/import/catalog management and admin publication. Prefer fixes and simpler navigation over new marketplace features.
 - Product UI stays English. Project reports/checklists can be French. Keep the ivory/brick/charcoal identity and broad martial-arts positioning (striking, grappling, training).
+- Position FGM around Thailand-based suppliers and planned direct dispatch from Thailand, first to North America and other confirmed destinations. Keep dispatch origin separate from manufacturing origin; supplier location, product manufacturing claims and delivery commitments require their own confirmation.
 
 ## Authorization and boundaries
 

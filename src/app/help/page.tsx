@@ -6,6 +6,14 @@ const questions = [
     "FGM is currently a marketplace preview. All checkout actions are simulated: no payment is collected and no products are shipped. The current pilot brands, prices, quantities and product illustrations are sample content.",
   ],
   [
+    "Where will orders ship from?",
+    "FGM is being built around suppliers based in Thailand, with all live orders planned to ship directly from Thailand. North America is our first target market; other destinations will be confirmed with supplier partners. No products are shipped in this preview.",
+  ],
+  [
+    "Does shipped from Thailand mean made in Thailand?",
+    "Shipped from Thailand describes where a parcel is dispatched, not where the item was manufactured. We will describe a product as made in Thailand only when its manufacturing origin has been confirmed for that specific product.",
+  ],
+  [
     "How do I find the right equipment?",
     "Browse by striking, grappling or training, then narrow the collection by category and brand. You can search product names, brands and SKUs, sort prices and show products with available stock.",
   ],
@@ -19,7 +27,7 @@ const questions = [
   ],
   [
     "Which countries will FGM ship to?",
-    "Launch destinations, carriers and delivery times will be confirmed with the first supplier partners. The $18 shipping amount used in the preview is a simulation value, not a live shipping quote. No worldwide delivery guarantee is offered in this preview.",
+    "The launch plan is direct shipping from Thailand to North America and other confirmed destinations. Availability, carriers, tracking, shipping prices and delivery estimates will be confirmed for each route before live sales. The $18 shipping amount used in the preview is a simulation value, not a live shipping quote. No worldwide delivery guarantee is offered in this preview.",
   ],
   [
     "Can I try a shipping quote?",
@@ -39,7 +47,7 @@ const questions = [
   ],
   [
     "How can my brand join?",
-    "Open the supplier application, introduce your brand and submit its contact details for marketplace review. Approval provides a supplier workspace. Product listings go through a separate review before they appear publicly.",
+    "Our launch is for suppliers based in Thailand that can dispatch FGM orders from Thailand. Open the supplier application, introduce your brand and submit its contact details for marketplace review. Approval provides a supplier workspace. Product listings go through a separate review before they appear publicly.",
   ],
   [
     "What happens to preview information?",

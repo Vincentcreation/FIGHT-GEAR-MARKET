@@ -18,7 +18,7 @@ export default function HomePage() {
         />
         <div className="hero__inner">
           <p className="hero__eyebrow">
-            For the rounds. For the mats. For you.
+            From Thailand. For every round.
           </p>
           <h1>
             Fight gear.
@@ -26,8 +26,9 @@ export default function HomePage() {
             Every discipline.
           </h1>
           <p>
-            Equipment and apparel for striking, grappling and daily training.
-            Find the gear for your next session.
+            Gear from Thailand-based suppliers for striking, grappling and
+            daily training. Our model: direct shipping from Thailand to North
+            America and beyond.
           </p>
           <div className="hero__actions">
             <Link href="/catalog" className="btn btn-primary">
@@ -102,24 +103,25 @@ export default function HomePage() {
           </p>
         </div>
         <div>
-          <h3>Shop by brand</h3>
+          <h3>Direct from Thailand</h3>
           <p>
-            Each simulated order belongs to one brand, with its own delivery
-            estimate.
+            Our launch model ships from each supplier in Thailand, with
+            delivery details confirmed for each destination.
           </p>
         </div>
       </section>
       <section className="supplier-invitation">
         <div>
-          <p className="eyebrow">For martial arts brands</p>
+          <p className="eyebrow">For Thailand-based martial arts brands</p>
           <h2>
             Your brand.
             <br />
             Our next chapter.
           </h2>
           <p>
-            We are preparing our first supplier partnerships. Introduce your
-            brand and help shape the first collection.
+            Based in Thailand and able to ship from Thailand? Introduce your
+            brand and help shape our first collection for fighters in North
+            America and beyond.
           </p>
         </div>
         <Link href="/sell" className="btn btn-primary">
