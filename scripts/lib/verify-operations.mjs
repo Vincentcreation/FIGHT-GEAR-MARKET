@@ -118,6 +118,10 @@ export async function verifyDemoOperations({
   await page.setViewportSize({ width: 1440, height: 950 });
   await noOverflow();
   await go("/cart");
+  await page
+    .locator(".commission-disclosure")
+    .getByText("Commission demo", { exact: true })
+    .click();
   await page.getByRole("button", { name: "1%", exact: true }).click();
   await page
     .getByRole("button", { name: "Place simulated order", exact: true })
