@@ -1404,6 +1404,7 @@ button:disabled {
 .catalog-filter-toggle { display: none; }
 .filter-chip { min-height: 44px; display: inline-flex; align-items: center; }
 .brand-cart__total { font-weight: 700; font-size: 1.1rem; margin: .5rem 0 0; }
+.buyer-fields input { max-width: none; min-height: 44px; font: inherit; }
 .commission-disclosure { border: 1px solid var(--line); background: white; padding: 1.25rem; }
 .commission-disclosure > summary { cursor: pointer; font-weight: 600; }
 .commission-disclosure .commission-panel { border: 0; padding: 1rem 0 0; }

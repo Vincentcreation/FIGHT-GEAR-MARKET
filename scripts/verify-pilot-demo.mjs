@@ -154,6 +154,17 @@ try {
   await page.getByRole("button", { name: "View cart", exact: true }).click();
   await page.waitForURL("**/cart");
   await page.getByText(/Demo total \$116\.00/).waitFor();
+  const buyerField = await page
+    .getByLabel("Buyer name", { exact: true })
+    .boundingBox();
+  const buyerLabel = await page
+    .locator(".buyer-fields label")
+    .first()
+    .boundingBox();
+  assert(
+    buyerField.height >= 44 && buyerField.width >= buyerLabel.width - 1,
+    "Buyer fields fill their column and offer a usable touch target",
+  );
   const commission = page.locator(".commission-disclosure");
   assert.equal(await commission.getAttribute("open"), null);
   assert.equal(

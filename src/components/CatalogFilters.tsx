@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePortal } from "@/context/PortalContext";
 import { CATEGORY_LABELS } from "@/lib/types";
 import {
@@ -12,6 +12,19 @@ import {
 
 export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
   const { brands } = usePortal();
+  const filterKey = catalogHref(filters);
+  const [fields, setFields] = useState({
+    q: filters.q ?? "",
+    sort: filters.sort ?? "featured",
+    stock: filters.stock === "1",
+  });
+  useEffect(() => {
+    setFields({
+      q: filters.q ?? "",
+      sort: filters.sort ?? "featured",
+      stock: filters.stock === "1",
+    });
+  }, [filterKey, filters.q, filters.sort, filters.stock]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterButton = useRef<HTMLButtonElement>(null);
   const activeCount = [
@@ -30,7 +43,7 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
       }}
     >
       <form
-        key={catalogHref(filters)}
+        key={filterKey}
         action="/catalog"
         role="search"
         className="catalog-search"
@@ -49,7 +62,10 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
             type="search"
             placeholder="Gloves, gi, brand or SKU"
             maxLength={200}
-            defaultValue={filters.q ?? ""}
+            value={fields.q}
+            onChange={(event) =>
+              setFields({ ...fields, q: event.target.value })
+            }
           />
         </label>
         <label>
@@ -57,8 +73,11 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
           <select
             aria-labelledby="catalog-sort-label"
             name="sort"
-            defaultValue={filters.sort ?? "featured"}
-            onChange={(event) => event.currentTarget.form?.requestSubmit()}
+            value={fields.sort}
+            onChange={(event) => {
+              setFields({ ...fields, sort: event.target.value });
+              event.currentTarget.form?.requestSubmit();
+            }}
           >
             <option value="featured">Featured</option>
             <option value="price-asc">Price: low to high</option>
@@ -71,8 +90,11 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
             name="stock"
             type="checkbox"
             value="1"
-            defaultChecked={filters.stock === "1"}
-            onChange={(event) => event.currentTarget.form?.requestSubmit()}
+            checked={fields.stock}
+            onChange={(event) => {
+              setFields({ ...fields, stock: event.target.checked });
+              event.currentTarget.form?.requestSubmit();
+            }}
           />{" "}
           In stock only
         </label>
