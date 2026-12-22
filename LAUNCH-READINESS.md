@@ -2,6 +2,57 @@
 
 Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvelles images sont des illustrations de démonstration, les marques initiales sont fictives, les commandes sont simulées et aucun paiement réel n'est encaissé. Le mode connecté est préparé dans le code et les migrations ; les services hébergés restent à activer et à tester.
 
+État technique et preuves : [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md). Priorités du pilote : [ROADMAP.md](./ROADMAP.md).
+
+## Checklist précise — premier fournisseur réel
+
+Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle, autorisation, entente ou activation n'est présumée acquise.
+
+### Avant la rencontre de présentation
+
+- [ ] **Vincent — fournisseur cible :** choisir une marque et un contact habilité à décider ; prévoir une démonstration de 15 à 20 minutes.
+- [ ] **Vincent — version :** ouvrir la version validée de la PR #2, avec son badge DEMO et sa CI verte. Utiliser un profil navigateur de présentation distinct, sans données personnelles de clients ni essais anciens qui masquent les exemples.
+- [ ] **Présentateur — parcours :** répéter accueil → discipline → recherche → fiche/variante → panier/total → commande simulée, puis candidature → correction/approbation → CSV ou brouillon → photo → publication.
+- [ ] **Présentateur — transparence :** préciser que les marques, photos et mesures initiales sont fictives, le port de 18 USD et la commission sont des exemples, et qu'aucun paiement n'est encaissé.
+- [ ] **Présentateur — appareils :** présenter la version mobile et ordinateur. En démo locale, les données appartiennent à un navigateur/profil : un deuxième appareil ne partage pas automatiquement les brouillons ni les comptes.
+
+### Petit catalogue à demander au fournisseur
+
+| À obtenir | Preuve et critère d'acceptation | Responsable |
+| --- | --- | --- |
+| Identité de marque | Nom public, ville/pays, description courte, site éventuel et personne habilitée ; coordonnées privées distinctes de la page publique | Fournisseur + Vincent |
+| Droits de publication | Accord écrit autorisant FGM à présenter les marques, textes et photos des modèles retenus ; pays/restrictions de vente précisés | Fournisseur + Vincent |
+| Cinq à dix modèles | Nom, catégorie, description, matières/entretien/coupe et référence fournisseur pour chaque modèle | Fournisseur |
+| Variantes | Une ligne par taille/poids/couleur vendable ; SKU stable et unique, prix/devise et stock confirmé | Fournisseur |
+| Photos | Au moins une image autorisée et nette par modèle ; cible de présentation : 1200 px ou plus sur le grand côté, produit entier bien cadré, vues utiles du dos/détails ; aucun logo emprunté ni illustration FGM présentée comme vraie photo | Fournisseur + relecture Vincent |
+| Mesures | Guide propre au modèle quand pertinent, corps ou produit clairement indiqué, unités explicites et ligne pour chaque variante ; aucune reprise des chiffres fictifs | Fournisseur |
+| Colis | Poids et dimensions emballés, lieu de départ, capacité d'expédier avec suivi et devis daté pour un panier représentatif vers le premier pays retenu | Fournisseur |
+| Fichier d'essai | Modèle CSV FGM rempli pour ces modèles, sans identifiants de compte ni données de clients ; prévisualisation sans erreur, puis photos ajoutées dans les brouillons | Fournisseur + présentateur |
+
+### Répétition avec le catalogue autorisé, toujours sans vente
+
+- [ ] **Vincent — relecture :** vérifier devise, prix, SKU, stock, taille/poids, photos et droits ; ne pas publier une fiche de présentation sans visuel confirmé.
+- [ ] **Fournisseur/présentateur — import :** importer les brouillons, vérifier qu'un nouvel import des mêmes clés ne les remplace pas, puis compléter les photos et détails.
+- [ ] **Administrateur — revue :** demander au moins une correction, vérifier la nouvelle soumission puis approuver. Vérifier la marque et la fiche publique.
+- [ ] **Acheteur fictif — essai :** choisir une variante disponible, tester la rupture, vérifier le total en USD et simuler une commande d'une marque ; ne pas entrer de carte bancaire.
+- [ ] **Fournisseur/administrateur — maintien :** proposer une correction après publication, mettre la fiche en pause puis la reprendre ; conserver stock et anciennes commandes. Ne pas confondre pause et annulation d'une commande acceptée.
+- [ ] **Vincent — retour :** noter les blocages observés et obtenir l'accord de principe du fournisseur sur le fonctionnement. Transformer seulement les défauts essentiels en corrections avant une deuxième rencontre.
+
+### Avant de créer de vrais comptes partagés
+
+- [ ] **Vincent — autorisation technique :** choisir explicitement un environnement dédié FGM et son budget ; aucune création ou dépense n'est autorisée par cette checklist seule.
+- [ ] **Technique — accès :** configurer et tester Auth/email/Storage sur cet environnement avec un acheteur, le fournisseur, une autre marque et un admin distincts ; rôles attribués par une procédure de confiance, contacts privés inaccessibles au public.
+- [ ] **Technique — migration et reprise :** appliquer les migrations dans l'ordre, vérifier sauvegarde/restauration dans un environnement isolé et conserver un plan de retour arrière. Ne pas modifier une production existante pour la présentation.
+- [ ] **Technique — livraison :** vérifier les URLs de confirmation/récupération, l'expiration des liens, les photos et les parcours mobile sur l'environnement retenu. Les tests HTTP/PostgreSQL isolés ne remplacent pas cette preuve hébergée.
+
+### Avant toute vente réelle
+
+- [ ] **Vincent + fournisseur — entente :** identifier l'exploitant, le vendeur sur facture, la commission/marge réelle, sa base, les frais assumés, le calendrier de règlement et les ajustements en cas de retour.
+- [ ] **Fournisseur + Vincent — transport :** retenir un premier pays, un prix livré et un délai confirmés ; préciser droits/taxes/importation, suivi, colis perdu et responsable de chaque étape. Ne pas promettre « livraison partout » sans ces éléments.
+- [ ] **Fournisseur + Vincent — support et retours :** fixer un contact qui répond, les délais, l'adresse de retour, les motifs acceptés et qui paie les frais ; confirmer les informations commerciales/légales avec les personnes compétentes.
+- [ ] **Technique + exploitant — paiement :** confirmer le flux avec le prestataire et réaliser ses essais d'annulation/remboursement/rapprochement dans le périmètre autorisé. La simulation n'encaisse, ne rembourse et ne réserve aucun stock.
+- [ ] **Vincent — décision d'ouverture :** approuver explicitement la mise en service seulement quand les preuves techniques et commerciales ci-dessus sont réunies. Cette mission livre une démo validée, pas une boutique ouverte aux paiements.
+
 ## Parcours à présenter aux partenaires
 
 1. Ouvrir l'accueil, puis explorer Striking, Grappling et Training.
@@ -19,6 +70,7 @@ Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvel
 12. Ouvrir Account puis Account settings : enregistrer un nom de profil fictif, recharger et changer de compte pour vérifier son isolation. Les comptes de démo n'ont pas de mot de passe et n'envoient aucun email. Le mode connecté prépare « Forgot your password? », le lien de récupération et le nouveau mot de passe, avec erreurs d'expiration, confirmation et vérification de l'utilisateur. Les essais automatiques utilisent des comptes et réponses Auth fictifs.
 13. Dans un brouillon fournisseur, ajouter caractéristiques, entretien, coupe et guide de mesures propre au produit. Préciser corps ou produit, les unités et une ligne par variante. Enregistrer, vérifier le contenu dans la révision admin, puis sélectionner une taille sur la fiche publique. Les exemples du catalogue restent illustratifs ; les mesures réelles doivent être fournies et autorisées par les fournisseurs.
 14. Dans « Your products », rechercher un nom ou SKU, combiner les filtres de publication, catégorie, stock et contenu, puis consulter les fiches à compléter. Tester le tri, les pages et l'export CSV d'inventaire : il couvre les variantes des produits filtrés chargés, pas seulement la page visible. Cet export sert à réviser l'inventaire ; il ne modifie pas le stock et ne remplace pas le modèle d'import des nouveaux brouillons.
+15. Sur une fiche publiée, proposer une correction de contenu, demander un ajustement puis l'approuver. Mettre la fiche en pause pendant la revue : elle disparaît du catalogue, l'approbation ne la réactive pas et les commandes acceptées restent traitables. Reprendre explicitement la fiche et retrouver son contenu et son stock.
 
 ## Conditions à réunir avant les premières ventes
 

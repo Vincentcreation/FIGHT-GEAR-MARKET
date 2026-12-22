@@ -1,12 +1,14 @@
-# Marketplace d’équipement de combat thaïlandais
+# Fight Gear Market — plan du pilote
 
-Le projet réunit des fournisseurs thaïlandais dans une seule boutique accessible aux acheteurs internationaux. Chaque fournisseur vend sous sa propre marque, fixe ses prix, gère son stock et prépare ses colis. La marketplace présente les produits, apporte des acheteurs, suit les commandes et gagne une commission sur les ventes qu’elle génère.
+Le projet réunit des marques d'équipement et de vêtements d'arts martiaux, en commençant par des fournisseurs en Thaïlande, dans une boutique en anglais. Chaque fournisseur vend sous sa propre marque, fixe ses prix, gère son stock et prépare ses colis. La marketplace présente les produits et prépare le suivi des commandes et des commissions.
+
+État du 22 décembre 2026 : il s'agit d'une démo, pas d'une boutique en vente. Les parcours sont préparés pour la frappe, le grappling et l'entraînement. Voir [ROADMAP.md](./ROADMAP.md), [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md) et [LAUNCH-READINESS.md](./LAUNCH-READINESS.md) pour l'état vérifié. Le paiement et le transport décrits ci-dessous restent des hypothèses commerciales à confirmer.
 
 ## 1. Périmètre du pilote
 
 | Décision | Proposition de départ |
 | --- | --- |
-| Catalogue | Équipement de Muay Thai, avec des gants, des shorts et des bandes. Environ 15 à 20 modèles entre les marques, plus leurs variantes. |
+| Catalogue | Équipement d'arts martiaux : gants, shorts, bandes, protections et, selon les marques, gis et vêtements de grappling. Cinq à dix modèles autorisés pour le premier fournisseur, puis élargissement après son retour. |
 | Fournisseurs | Deux ou trois marques pilotes qui peuvent fournir leurs photos, confirmer leur stock et expédier avec suivi depuis la Thaïlande. |
 | Acheteurs | Vitrine en anglais. Canada comme premier marché à chiffrer, puis États-Unis et autres destinations selon le coût livré et la demande. |
 | Commandes | Un fournisseur par commande. Un acheteur qui choisit deux marques passe deux commandes, chacune avec son prix d’expédition. |

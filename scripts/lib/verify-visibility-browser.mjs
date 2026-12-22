@@ -75,8 +75,8 @@ export async function verifyVisibilityBrowser({
   }
   await choose(page, "other");
   await page
-    .getByLabel("Shop visibility", { exact: true })
-    .selectOption("paused");
+    .getByRole("link", { name: "Create your first product", exact: true })
+    .waitFor();
   assert.equal(
     await page.getByRole("link", { name: "Open", exact: true }).count(),
     0,

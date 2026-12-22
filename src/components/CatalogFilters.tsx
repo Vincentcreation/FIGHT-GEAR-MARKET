@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
 import { usePortal } from "@/context/PortalContext";
 import { CATEGORY_LABELS } from "@/lib/types";
 import {
@@ -11,9 +12,25 @@ import {
 
 export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
   const { brands } = usePortal();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const activeCount = [
+    filters.discipline,
+    filters.category,
+    filters.brand,
+  ].filter(Boolean).length;
   return (
-    <div className="catalog-controls">
+    <div
+      className="catalog-controls"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && filtersOpen) {
+          setFiltersOpen(false);
+          filterButton.current?.focus();
+        }
+      }}
+    >
       <form
+        key={catalogHref(filters)}
         action="/catalog"
         role="search"
         className="catalog-search"
@@ -63,12 +80,27 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
           Search
         </button>
       </form>
-      <div className="filters">
+      <button
+        ref={filterButton}
+        type="button"
+        className="catalog-filter-toggle btn btn-secondary"
+        aria-expanded={filtersOpen}
+        aria-controls="catalog-refinements"
+        onClick={() => setFiltersOpen((open) => !open)}
+      >
+        Filters{activeCount ? ` (${activeCount} active)` : ""}
+        <span aria-hidden="true">{filtersOpen ? "−" : "+"}</span>
+      </button>
+      <div
+        id="catalog-refinements"
+        className={`filters catalog-refinements${filtersOpen ? " is-open" : ""}`}
+      >
         <div className="filters__group">
           <p className="filters__label">Discipline</p>
           <div className="filter-row">
             <Link
               href={catalogHref({ ...filters, discipline: undefined })}
+              aria-current={!filters.discipline ? "true" : undefined}
               className={
                 !filters.discipline ? "filter-chip is-active" : "filter-chip"
               }
@@ -78,6 +110,7 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
             {Object.entries(DISCIPLINES).map(([key, value]) => (
               <Link
                 key={key}
+                aria-current={filters.discipline === key ? "true" : undefined}
                 href={catalogHref({
                   ...filters,
                   discipline: key,
@@ -99,6 +132,7 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
           <div className="filter-row">
             <Link
               href={catalogHref({ ...filters, category: undefined })}
+              aria-current={!filters.category ? "true" : undefined}
               className={
                 !filters.category ? "filter-chip is-active" : "filter-chip"
               }
@@ -109,6 +143,7 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
               <Link
                 key={key}
                 href={catalogHref({ ...filters, category: key })}
+                aria-current={filters.category === key ? "true" : undefined}
                 className={
                   filters.category === key
                     ? "filter-chip is-active"
@@ -125,6 +160,7 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
           <div className="filter-row">
             <Link
               href={catalogHref({ ...filters, brand: undefined })}
+              aria-current={!filters.brand ? "true" : undefined}
               className={
                 !filters.brand ? "filter-chip is-active" : "filter-chip"
               }
@@ -135,6 +171,7 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
               <Link
                 key={brand.id}
                 href={catalogHref({ ...filters, brand: brand.slug })}
+                aria-current={filters.brand === brand.slug ? "true" : undefined}
                 className={
                   filters.brand === brand.slug
                     ? "filter-chip is-active"

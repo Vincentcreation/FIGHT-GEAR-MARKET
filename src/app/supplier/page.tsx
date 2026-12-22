@@ -18,9 +18,8 @@ function SupplierDashboard() {
         <p className="eyebrow">Supplier workspace</p>
         <h1>{brand?.name ?? "Supplier"}</h1>
         <p>
-          Create product drafts for your brand, submit them for review, and
-          track approval status. You cannot see or edit another brand&apos;s
-          listings.
+          Build your collection, complete your product details and submit your
+          drafts for FGM review. Track publication and stock from here.
         </p>
       </header>
 
@@ -50,8 +49,8 @@ function SupplierDashboard() {
         </Link>
       </div>
 
-      <OperationsDashboard />
       <SupplierCatalog />
+      <OperationsDashboard />
     </div>
   );
 }

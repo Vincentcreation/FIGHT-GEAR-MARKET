@@ -34,6 +34,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${display.variable} ${body.variable} antialiased`}>
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         <PortalProvider>
           <MarketplaceProvider>
             <DeliveryProvider>
@@ -41,7 +44,13 @@ export default function RootLayout({
                 <div className="shell">
                   <DemoBanner />
                   <SiteHeader />
-                  <main className="shell__content">{children}</main>
+                  <main
+                    id="main-content"
+                    tabIndex={-1}
+                    className="shell__content"
+                  >
+                    {children}
+                  </main>
                   <SiteFooter />
                 </div>
               </SupportProvider>

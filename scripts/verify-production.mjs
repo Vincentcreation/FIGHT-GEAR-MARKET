@@ -59,6 +59,7 @@ try {
         "verify-connected-portal.mjs",
       ]
     : [
+        "verify-pilot-demo.mjs",
         "verify-supplier-catalog.mjs",
         "verify-product-details.mjs",
         "verify-account-access.mjs",

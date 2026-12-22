@@ -64,6 +64,30 @@ function SupplierCatalogWorkspace() {
   );
   const current = supplierCatalogPage(matching, page);
   if (!catalog) return null;
+  if (!catalog.entries.length)
+    return (
+      <section
+        className="supplier-catalog supplier-catalog-start"
+        aria-labelledby="supplier-listings"
+      >
+        <p className="eyebrow">Your supplier workspace</p>
+        <h2 id="supplier-listings">Your products</h2>
+        <h3>Build your first collection</h3>
+        <p>
+          Start with one product, or import several drafts from a CSV. Add your
+          own photos, variants, prices and stock, then submit the completed
+          listings for FGM review.
+        </p>
+        <div className="action-row">
+          <Link className="btn btn-primary" href="/supplier/products/new">
+            Create your first product
+          </Link>
+          <Link className="btn btn-secondary" href="/supplier/import">
+            Start from a CSV
+          </Link>
+        </div>
+      </section>
+    );
   const update = <K extends keyof SupplierCatalogFilters>(
     key: K,
     value: SupplierCatalogFilters[K],
@@ -119,9 +143,8 @@ function SupplierCatalogWorkspace() {
         </button>
       </div>
       <p className="muted">
-        Review the supplier listings currently loaded for your brand. Public
-        sample products are separate. Filters and table pages do not fetch
-        additional server records.
+        Review your products, check stock and find listings to complete. Public
+        sample products are separate from your own collection.
       </p>
       <dl className="supplier-catalog-metrics">
         <div data-testid="supplier-catalog-loaded">

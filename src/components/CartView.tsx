@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMarketplace } from "@/context/MarketplaceContext";
 import { CommissionControls } from "@/components/CommissionControls";
-import { formatUsd, rateLabel } from "@/lib/money";
-import { calcCommission } from "@/lib/money";
+import { formatUsd } from "@/lib/money";
 
 export function CartView() {
   const router = useRouter();
@@ -14,7 +13,6 @@ export function CartView() {
     brandGroups,
     unavailableCart,
     cartSubtotalUsd,
-    commissionRate,
     hydrated,
     updateQuantity,
     removeFromCart,
@@ -119,10 +117,6 @@ export function CartView() {
         </div>
 
         {brandGroups.map((group) => {
-          const { commissionUsd, sellerPayoutUsd } = calcCommission(
-            group.subtotalUsd,
-            commissionRate,
-          );
           return (
             <section key={group.brandId} className="brand-cart">
               <div className="brand-cart__head">
@@ -131,6 +125,10 @@ export function CartView() {
                   <p className="muted">
                     Items subtotal {formatUsd(group.subtotalUsd)} · Demo
                     shipping $18.00
+                  </p>
+                  <p className="brand-cart__total">
+                    Demo total {formatUsd(group.subtotalUsd + 18)}{" "}
+                    <span className="currency-label">USD</span>
                   </p>
                 </div>
                 <div className="action-row">
@@ -209,16 +207,6 @@ export function CartView() {
                   </li>
                 ))}
               </ul>
-              <dl className="money-grid money-grid--compact">
-                <div>
-                  <dt>Commission ({rateLabel(commissionRate)})</dt>
-                  <dd>{formatUsd(commissionUsd)}</dd>
-                </div>
-                <div>
-                  <dt>Seller before fees</dt>
-                  <dd>{formatUsd(sellerPayoutUsd)}</dd>
-                </div>
-              </dl>
             </section>
           );
         })}
@@ -242,7 +230,10 @@ export function CartView() {
             Shipping is estimated per brand order in this demo ($18 flat).
           </p>
         </div>
-        <CommissionControls itemsSubtotalUsd={cartSubtotalUsd} />
+        <details className="commission-disclosure">
+          <summary>Commission demo</summary>
+          <CommissionControls itemsSubtotalUsd={cartSubtotalUsd} />
+        </details>
       </aside>
     </div>
   );

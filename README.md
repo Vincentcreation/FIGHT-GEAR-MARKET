@@ -4,6 +4,8 @@ Marketplace demo for martial arts equipment and apparel: striking, grappling and
 
 Source plan: [`PLAN-MARKETPLACE.md`](./PLAN-MARKETPLACE.md)
 
+Pilot preparation: [ROADMAP.md](./ROADMAP.md) · [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md) · [AGENTS.md](./AGENTS.md) · [first supplier checklist](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel).
+
 ## Stack
 
 - Node.js 22 or newer
@@ -34,6 +36,7 @@ npm run verify:flow           # requires the dev server on :3000
 npm run verify:branding       # logo + theme colors at 375px and 1440px
 npm run verify:logo-fallback  # simulates logo load failure; text-only home link
 npm run verify:storefront     # search, sort, disciplines, gi order and responsive pages
+npm run verify:pilot-demo     # mobile filters, keyboard access, cart clarity and workspace priorities
 npm run verify:catalog-import # CSV parsing, validation, limits and stable import identities
 npm run verify:supplier-import # demo import UI, private drafts and duplicate prevention
 npm run verify:delivery       # quote validation and demo fulfilment transitions

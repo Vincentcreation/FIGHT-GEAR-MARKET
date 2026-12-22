@@ -11,6 +11,7 @@
     "verify:branding": "node scripts/capture-branding-screens.mjs",
     "verify:logo-fallback": "node scripts/verify-logo-fallback.mjs",
     "verify:storefront": "node scripts/verify-storefront.mjs",
+    "verify:pilot-demo": "node scripts/verify-pilot-demo.mjs",
     "verify:production": "node scripts/verify-production.mjs",
     "verify:catalog-import": "node --import tsx --test scripts/catalog-import.test.ts",
     "verify:delivery": "node --import tsx --test scripts/delivery.test.ts",

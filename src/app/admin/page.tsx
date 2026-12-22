@@ -28,8 +28,8 @@ function AdminReviewBoard() {
         <p className="eyebrow">Marketplace operations</p>
         <h1>FGM dashboard</h1>
         <p>
-          Follow demo orders, commission estimates and customer cases, then
-          review supplier applications and products ready for publication.
+          Review supplier applications and products ready for publication, then
+          follow demo orders, commission estimates and customer cases.
         </p>
       </header>
 
@@ -60,8 +60,6 @@ function AdminReviewBoard() {
         </a>
       </div>
 
-      <OperationsDashboard />
-      <LaunchPreparation />
       <SupplierApplicationQueue />
       <ListingChangeQueue />
       <section className="section" id="publication-review">
@@ -189,6 +187,8 @@ function AdminReviewBoard() {
           </ul>
         )}
       </section>
+      <OperationsDashboard />
+      <LaunchPreparation />
     </div>
   );
 }
