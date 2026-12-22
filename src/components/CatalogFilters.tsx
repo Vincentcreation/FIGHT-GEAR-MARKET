@@ -42,9 +42,11 @@ export function CatalogFilters({ filters }: { filters: BrowseFilters }) {
         }
       }}
     >
+      {/* The URL owns these values; native history must not restore stale input. */}
       <form
         key={filterKey}
         action="/catalog"
+        autoComplete="off"
         role="search"
         className="catalog-search"
         aria-label="Search the catalog"

@@ -117,22 +117,41 @@ try {
   await page
     .getByRole("heading", { name: "Matwork Training Gi", exact: true })
     .waitFor();
+  await page.getByLabel("Sort by", { exact: true }).selectOption("price-desc");
+  await page.waitForURL((url) => url.searchParams.get("sort") === "price-desc");
+  await page.getByLabel("In stock only", { exact: true }).check();
+  await page.waitForURL((url) => url.searchParams.get("stock") === "1");
   await page.getByRole("link", { name: "Clear filters", exact: true }).click();
   await page.waitForURL(base + "/catalog");
   assert.equal(
     await page.getByLabel("Search gear", { exact: true }).inputValue(),
     "",
   );
-  await page.goBack({ waitUntil: "networkidle" });
-  assert.equal(
-    await page.getByLabel("Search gear", { exact: true }).inputValue(),
-    "Matwork",
-  );
-  await page.goForward({ waitUntil: "networkidle" });
-  assert.equal(
-    await page.getByLabel("Search gear", { exact: true }).inputValue(),
-    "",
-  );
+  for (let cycle = 0; cycle < 3; cycle++) {
+    await page.goBack({ waitUntil: "networkidle" });
+    assert.equal(
+      await page.getByLabel("Search gear", { exact: true }).inputValue(),
+      "Matwork",
+    );
+    assert.equal(
+      await page.getByLabel("Sort by", { exact: true }).inputValue(),
+      "price-desc",
+    );
+    assert(await page.getByLabel("In stock only", { exact: true }).isChecked());
+    await page.goForward({ waitUntil: "networkidle" });
+    assert.equal(
+      await page.getByLabel("Search gear", { exact: true }).inputValue(),
+      "",
+    );
+    assert.equal(
+      await page.getByLabel("Sort by", { exact: true }).inputValue(),
+      "featured",
+    );
+    assert.equal(
+      await page.getByLabel("In stock only", { exact: true }).isChecked(),
+      false,
+    );
+  }
   await filters.click();
   await page.keyboard.press("Escape");
   assert.equal(await filters.getAttribute("aria-expanded"), "false");
