@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { expect } from "playwright/test";
 
 // Disposable local-demo presentation checks; no external account or service.
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
@@ -123,34 +124,26 @@ try {
   await page.waitForURL((url) => url.searchParams.get("stock") === "1");
   await page.getByRole("link", { name: "Clear filters", exact: true }).click();
   await page.waitForURL(base + "/catalog");
-  assert.equal(
-    await page.getByLabel("Search gear", { exact: true }).inputValue(),
-    "",
-  );
+  await expect(page.getByLabel("Search gear", { exact: true })).toHaveValue("");
+  // Cached client navigation changes the URL before React finishes rendering.
+  // Wait for the actual fields and results, never just the history URL.
   for (let cycle = 0; cycle < 3; cycle++) {
     await page.goBack({ waitUntil: "networkidle" });
-    assert.equal(
-      await page.getByLabel("Search gear", { exact: true }).inputValue(),
+    await expect(grid.locator(".product-card")).toHaveCount(1);
+    await expect(page.getByLabel("Search gear", { exact: true })).toHaveValue(
       "Matwork",
     );
-    assert.equal(
-      await page.getByLabel("Sort by", { exact: true }).inputValue(),
+    await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue(
       "price-desc",
     );
-    assert(await page.getByLabel("In stock only", { exact: true }).isChecked());
+    await expect(page.getByLabel("In stock only", { exact: true })).toBeChecked();
     await page.goForward({ waitUntil: "networkidle" });
-    assert.equal(
-      await page.getByLabel("Search gear", { exact: true }).inputValue(),
-      "",
-    );
-    assert.equal(
-      await page.getByLabel("Sort by", { exact: true }).inputValue(),
+    await expect(grid.locator(".product-card")).toHaveCount(22);
+    await expect(page.getByLabel("Search gear", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue(
       "featured",
     );
-    assert.equal(
-      await page.getByLabel("In stock only", { exact: true }).isChecked(),
-      false,
-    );
+    await expect(page.getByLabel("In stock only", { exact: true })).not.toBeChecked();
   }
   await filters.click();
   await page.keyboard.press("Escape");
