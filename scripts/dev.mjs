@@ -19,11 +19,7 @@ const child = spawn(
   [cli, "dev", "--turbopack", ...forwarded],
   {
     stdio: "inherit",
-    env: {
-      ...process.env,
-      NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS:
-        process.env.NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS ?? "1",
-    },
+    env: process.env,
   },
 );
 for (const signal of ["SIGINT", "SIGTERM"])

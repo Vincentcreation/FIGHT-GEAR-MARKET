@@ -159,13 +159,46 @@ try {
   );
   await fits(page, "desktop catalog");
   await page.setViewportSize({ width: 375, height: 950 });
+  await page.goto(base + "/products/nak-muay-forge-classic-gloves", {
+    waitUntil: "networkidle",
+  });
+  await expect(page.getByTestId("selected-variant-price")).toHaveText("$78.00 USD");
+  await page.getByRole("button", { name: /^12 oz/ }).click();
+  await expect(page.getByTestId("selected-variant-price")).toHaveText("$82.00 USD");
+  await expect(page.getByRole("button", { name: /^Add to cart/ })).toHaveText("Add to cart · $82.00");
   await page.goto(base + "/products/nak-muay-forge-matwork-gi", {
     waitUntil: "networkidle",
   });
+  const available = await page.getByLabel("Quantity", { exact: true }).getAttribute("max");
+  assert(Number(available) > 1);
+  await page.getByLabel("Quantity", { exact: true }).fill(available);
   await page.getByRole("button", { name: /^Add to cart/ }).click();
+  await expect(page.getByRole("button", { name: "All stock is in your cart", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "View cart", exact: true }).click();
   await page.waitForURL("**/cart");
+  const cartQuantity = page.getByRole("spinbutton", { name: "Quantity for Matwork Training Gi (A1)", exact: true });
+  await expect(cartQuantity).toHaveValue(available);
+  await cartQuantity.fill("1");
   await page.getByText(/Demo total \$116\.00/).waitFor();
+  const cartPhoto = page.getByRole("link", { name: "View Matwork Training Gi", exact: true });
+  await expect(cartPhoto.getByRole("img")).toBeVisible();
+  assert((await cartPhoto.boundingBox()).width >= 44);
+  assert((await cartQuantity.boundingBox()).height >= 44);
+  await cartPhoto.click();
+  await page.waitForURL("**/products/nak-muay-forge-matwork-gi");
+  await page.getByRole("heading", { name: "Matwork Training Gi", exact: true }).waitFor();
+  await page.getByRole("button", { name: "View cart", exact: true }).click();
+  await page.waitForURL("**/cart");
+  await expect(cartQuantity).toHaveValue("1");
+  await page.getByRole("link", { name: "Continue shopping", exact: true }).click();
+  await page.waitForURL("**/catalog");
+  await page.getByRole("link", { name: "Cart 1", exact: true }).click();
+  await page.waitForURL("**/cart");
+  for (const width of [320, 768, 900, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 950 });
+    await fits(page, `cart and navigation at ${width}px`);
+  }
+  await page.setViewportSize({ width: 375, height: 950 });
   const buyerField = await page
     .getByLabel("Buyer name", { exact: true })
     .boundingBox();

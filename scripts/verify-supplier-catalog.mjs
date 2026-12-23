@@ -352,6 +352,11 @@ try {
   await catalog
     .getByRole("button", { name: "Show all supplier products", exact: true })
     .click();
+  const refinements = catalog.locator(".supplier-catalog-refinements");
+  assert.equal(await refinements.getAttribute("open"), null);
+  assert.equal(await catalog.getByLabel("Listing status", { exact: true }).isVisible(), false);
+  await catalog.getByText("Filter products", { exact: true }).click();
+  assert.equal(await refinements.getAttribute("open"), "");
   await catalog
     .getByLabel("Listing status", { exact: true })
     .selectOption("draft");
@@ -361,6 +366,11 @@ try {
   await catalog
     .getByLabel("Inventory filter", { exact: true })
     .selectOption("out");
+  assert.equal(await refinements.locator("summary").innerText(), "Filter products (3 active)");
+  await refinements.locator("summary").click();
+  await catalog.getByText("2 matching products · 10 per page", { exact: true }).waitFor();
+  assert.equal(await catalog.getByLabel("Listing status", { exact: true }).isVisible(), false);
+  await refinements.locator("summary").click();
   await catalog
     .getByText("2 matching products · 10 per page", { exact: true })
     .waitFor();
@@ -421,6 +431,8 @@ try {
       .isVisible(),
   );
   await fits(page, 375);
+  await fits(page, 320);
+  await fits(page, 768);
   await fits(page, 1440);
   if (connected) {
     failRead = true;

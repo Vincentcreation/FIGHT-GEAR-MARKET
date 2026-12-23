@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import { DemoBanner } from "@/components/DemoBanner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,14 +9,17 @@ import { DeliveryProvider } from "@/context/DeliveryContext";
 import { SupportProvider } from "@/context/SupportContext";
 import "./globals.css";
 
-const display = Bebas_Neue({
+const display = localFont({
+  src: "./fonts/bebas-neue-latin.woff2",
   weight: "400",
-  subsets: ["latin"],
+  display: "swap",
   variable: "--font-display",
 });
 
-const body = Manrope({
-  subsets: ["latin"],
+const body = localFont({
+  src: "./fonts/manrope-latin-variable.woff2",
+  weight: "200 800",
+  display: "swap",
   variable: "--font-body",
 });
 

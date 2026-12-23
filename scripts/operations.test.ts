@@ -14,6 +14,7 @@ import { createSupportCase, type SupportCase } from "../src/lib/support";
 import type { PortalAccount, PortalListing } from "../src/lib/portal";
 import type { SupplierApplication } from "../src/lib/supplier-applications";
 import type { Brand, Product } from "../src/lib/types";
+import type { ListingChange } from "../src/lib/listing-changes";
 
 const now = Date.parse("2026-12-20T12:00:00Z");
 const day = 86400000;
@@ -141,6 +142,7 @@ function build(
   account: PortalAccount | null = admin,
   listings: PortalListing[] = [],
   applications: SupplierApplication[] = [],
+  listingChanges: ListingChange[] = [],
 ) {
   return buildOperationsDashboard({
     account,
@@ -151,6 +153,7 @@ function build(
     brands,
     listings,
     applications,
+    listingChanges,
   });
 }
 test("Empty workspaces show zero demo totals without inventing orders", () => {
@@ -419,6 +422,47 @@ test("Admin review queues include pending applications/products; supplier queues
   assert.equal(s.counts.drafts, 1);
   assert.equal(s.queue.length, 1);
   assert.equal(s.queue[0].href, "/supplier/products/draft");
+});
+test("Pending content reviews remain actionable outside the reporting period and disappear when applied", () => {
+  const listings = [
+    { id: "own", name: "Own product", brandId: "nak", status: "published" },
+    { id: "foreign", name: "Other product", brandId: "siam", status: "published" },
+  ] as PortalListing[];
+  const changes = ["pending_review", "draft", "rejected", "applied", "withdrawn"].map((status) => ({
+    id: "own-" + status, listingId: "own", brandId: "nak", status,
+    submittedAt: new Date(now - 90 * day).toISOString(),
+    updatedAt: new Date(now - 90 * day).toISOString(),
+  })) as ListingChange[];
+  changes.push({ ...changes[0], id: "foreign", listingId: "foreign", brandId: "siam" });
+  const report = build([], [], "7d", admin, listings, [], changes)!;
+  assert.equal(report.counts.contentUpdates, 2);
+  assert.equal(report.queue.length, 2);
+  assert(report.queue.every((action) => action.href === "/admin#content-review"));
+  assert(report.queue.every((action) => action.label === "Published content awaiting review"));
+  const applied = changes.map((change) => ({ ...change, status: "applied" as const }));
+  assert.equal(build([], [], "all", admin, listings, [], applied)!.queue.length, 0);
+});
+test("Supplier content tasks exclude foreign, mismatched, orphaned and completed updates", () => {
+  const listings = [
+    { id: "own", name: "Own product", brandId: "nak", status: "published" },
+    { id: "foreign", name: "Private other product", brandId: "siam", status: "published" },
+  ] as PortalListing[];
+  const change = { id: "revision", listingId: "own", brandId: "nak", status: "rejected", updatedAt: new Date(now).toISOString() } as ListingChange;
+  const changes: ListingChange[] = [
+    change,
+    { ...change, id: "draft", status: "draft" },
+    { ...change, id: "pending", status: "pending_review" },
+    { ...change, id: "applied", status: "applied" },
+    { ...change, id: "withdrawn", status: "withdrawn" },
+    { ...change, id: "foreign", brandId: "siam", listingId: "foreign" },
+    { ...change, id: "mismatched", listingId: "foreign" },
+    { ...change, id: "orphaned", listingId: "missing" },
+  ];
+  const report = build([], [], "all", supplier, listings, [], changes)!;
+  assert.equal(report.counts.contentUpdates, 2);
+  assert.deepEqual(report.queue.map((action) => action.key).sort(), ["content:draft", "content:revision"]);
+  assert(report.queue.every((action) => action.href === "/supplier/products/own/changes"));
+  assert(!JSON.stringify(report).includes("Private other product"));
 });
 test("Register search handles buyer, brand, reference, SKU and status without changing totals", () => {
   const result = build([

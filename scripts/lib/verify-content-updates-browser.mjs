@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { expect } from "playwright/test";
 
 export async function verifyContentUpdatesBrowser({
   page,
@@ -118,6 +119,11 @@ export async function verifyContentUpdatesBrowser({
     "A foreign supplier must not receive the private proposal",
   );
   await choose(page, "admin");
+  await expect(page.getByTestId("ops-content-updates")).toHaveText("1");
+  await page.locator(".ops-actions li")
+    .filter({ hasText: "Published content awaiting review" })
+    .getByRole("link", { name: "Open task", exact: true }).click();
+  await page.waitForURL("**/admin#content-review");
   let review = page.getByRole("article", {
     name: "Review content update for Pilot Fit Gi",
     exact: true,
@@ -147,7 +153,9 @@ export async function verifyContentUpdatesBrowser({
     .getByRole("button", { name: "Request content changes", exact: true })
     .click();
   await review.waitFor({ state: "detached" });
+  await expect(page.getByTestId("ops-content-updates")).toHaveText("0");
   await choose(page, "supplier");
+  await expect(page.getByTestId("ops-content-updates")).toHaveText("1");
   await open(changesPath);
   await page.locator('[data-change-status="rejected"]').waitFor();
   await page
@@ -174,6 +182,7 @@ export async function verifyContentUpdatesBrowser({
     await button("Refresh content queue").click();
   }
   await review.waitFor({ state: "detached" });
+  await expect(page.getByTestId("ops-content-updates")).toHaveText("0");
   await open(productPath);
   await page.getByRole("heading", { name: newName, exact: true }).waitFor();
   const chart = page.getByRole("region", {

@@ -33,7 +33,7 @@ npm run verify:supplier-database
 - GitHub Actions `Verify marketplace` builds both demo and connected modes and runs the complete production browser suite. Confirm the latest intended commit, both jobs, runtime-error checks and 375px/1440px coverage. A green older run does not validate a new application change.
 - Verify the customer, applicant/supplier, foreign supplier and admin journeys. Keep error/empty/loading states, keyboard access, clear prices and usable mobile touch targets.
 - In managed Work Mode, use one `sites-preview` daemon and its exact returned URL for interactive QA. Do not start a second app server or standalone Playwright on that host. CI uses `npm run verify:production`; ordinary local environments without a managed preview can use that runner on a previously built app.
-- If the managed environment cannot download Google Fonts for a local build, use the GitHub Actions production build. Do not disable TLS validation or repeatedly retry an unchanged environment limitation.
+- Fonts are bundled in `src/app/fonts` through `next/font/local`, with their SIL licenses. Preserve this deterministic build path; do not reintroduce a build-time Google Fonts download or disable TLS validation. The earlier Google Fonts preview limitation is resolved by these local assets.
 - Keep temporary screenshots/artifacts out of Git. Record validation evidence and remaining real-service limits; do not call simulated tests production verification of hosted Auth/Storage/payments.
 
 ## Completion and continuity

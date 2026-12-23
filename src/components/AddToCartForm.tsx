@@ -66,6 +66,16 @@ export function AddToCartForm({
 
   return (
     <div className="add-form">
+      {selected ? (
+        <p
+          className="product-selected-price"
+          data-testid="selected-variant-price"
+          aria-live="polite"
+        >
+          <strong>{formatUsd(selected.priceUsd)}</strong>{" "}
+          <span className="currency-label">USD</span>
+        </p>
+      ) : null}
       <div>
         <p className="add-form__legend">{variantHeading}</p>
         <div className="variant-row" role="group" aria-label={variantHeading}>
@@ -125,7 +135,9 @@ export function AddToCartForm({
         >
           {selected?.stock === 0
             ? "Out of stock"
-            : `Add to cart · ${selected ? formatUsd(selected.priceUsd * quantity) : "—"}`}
+            : remaining === 0 && alreadyInCart > 0
+              ? "All stock is in your cart"
+              : `Add to cart · ${selected ? formatUsd(selected.priceUsd * quantity) : "—"}`}
         </button>
         <button
           type="button"

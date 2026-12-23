@@ -62,6 +62,10 @@ function SupplierCatalogWorkspace() {
     () => filterSupplierCatalog(catalog?.entries ?? [], filters),
     [catalog, filters],
   );
+  const activeFilterCount = [
+    filters.status, filters.category, filters.visibility,
+    filters.inventory, filters.content,
+  ].filter(Boolean).length;
   const current = supplierCatalogPage(matching, page);
   if (!catalog) return null;
   if (!catalog.entries.length)
@@ -160,11 +164,7 @@ function SupplierCatalogWorkspace() {
           <dd>{catalog.totals.outOfStock}</dd>
         </div>
       </dl>
-      <div
-        className="supplier-catalog-filters"
-        role="group"
-        aria-label="Supplier catalog filters"
-      >
+      <div className="supplier-catalog-filters supplier-catalog-search">
         <label htmlFor="supplier-catalog-search">
           Search products or SKUs
           <input
@@ -175,143 +175,144 @@ function SupplierCatalogWorkspace() {
             onChange={(e) => update("search", e.target.value)}
           />
         </label>
-        <label htmlFor="supplier-catalog-status">
-          <span id="supplier-catalog-status-label">Listing status</span>
-          <select
-            aria-labelledby="supplier-catalog-status-label"
-            id="supplier-catalog-status"
-            value={filters.status}
-            onChange={(e) =>
-              update(
-                "status",
-                e.target.value as SupplierCatalogFilters["status"],
-              )
-            }
-          >
-            <option value="">All statuses</option>
-            {Object.entries(LISTING_STATUS_LABELS).map(([value, label]) => (
-              <option value={value} key={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor="supplier-catalog-category">
-          <span id="supplier-catalog-category-label">Product category</span>
-          <select
-            aria-labelledby="supplier-catalog-category-label"
-            id="supplier-catalog-category"
-            value={filters.category}
-            onChange={(e) =>
-              update(
-                "category",
-                e.target.value as SupplierCatalogFilters["category"],
-              )
-            }
-          >
-            <option value="">All categories</option>
-            {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor="supplier-catalog-visibility">
-          <span id="supplier-catalog-visibility-label">Shop visibility</span>
-          <select
-            id="supplier-catalog-visibility"
-            aria-labelledby="supplier-catalog-visibility-label"
-            value={filters.visibility}
-            onChange={(e) =>
-              update(
-                "visibility",
-                e.target.value as SupplierCatalogFilters["visibility"],
-              )
-            }
-          >
-            <option value="">All visibility</option>
-            <option value="live">Live in shop</option>
-            <option value="paused">Paused in shop</option>
-          </select>
-        </label>
-        <label htmlFor="supplier-catalog-inventory">
-          <span id="supplier-catalog-inventory-label">Inventory filter</span>
-          <select
-            aria-labelledby="supplier-catalog-inventory-label"
-            id="supplier-catalog-inventory"
-            value={filters.inventory}
-            onChange={(e) =>
-              update(
-                "inventory",
-                e.target.value as SupplierCatalogFilters["inventory"],
-              )
-            }
-          >
-            <option value="">All inventory</option>
-            <option value="out">Fully out of stock</option>
-            <option value="low">
-              A variant has 1–{LOW_STOCK_THRESHOLD} units
-            </option>
-            <option value="partial">Some variants unavailable</option>
-          </select>
-        </label>
-        <label htmlFor="supplier-catalog-content">
-          <span id="supplier-catalog-content-label">Content filter</span>
-          <select
-            aria-labelledby="supplier-catalog-content-label"
-            id="supplier-catalog-content"
-            value={filters.content}
-            onChange={(e) =>
-              update(
-                "content",
-                e.target.value as SupplierCatalogFilters["content"],
-              )
-            }
-          >
-            <option value="">All content</option>
-            <option value="gaps">With content gaps</option>
-            <option value="photos">Missing product photos</option>
-            <option value="size-guide">Missing size guide</option>
-            <option value="complete">All content checks filled</option>
-          </select>
-        </label>
-        <label htmlFor="supplier-catalog-sort">
-          <span id="supplier-catalog-sort-label">Sort supplier products</span>
-          <select
-            aria-labelledby="supplier-catalog-sort-label"
-            id="supplier-catalog-sort"
-            value={filters.sort}
-            onChange={(e) =>
-              update("sort", e.target.value as SupplierCatalogFilters["sort"])
-            }
-          >
-            <option value="recent">Recently updated</option>
-            <option value="oldest">Oldest update first</option>
-            <option value="name">Product name</option>
-            <option value="stock">Lowest total stock</option>
-            <option value="price">Lowest starting price</option>
-          </select>
-        </label>
       </div>
-      <div className="action-row supplier-catalog-actions">
-        <button className="btn btn-secondary" onClick={clear}>
-          Clear catalog filters
-        </button>
-        <button
-          className="btn btn-secondary"
-          disabled={!matching.length || refreshing}
-          onClick={exportInventory}
+      <details className="supplier-catalog-refinements">
+        <summary>
+          Filter products{activeFilterCount ? ` (${activeFilterCount} active)` : ""}
+        </summary>
+        <div
+          className="supplier-catalog-filters"
+          role="group"
+          aria-label="Supplier catalog filters"
         >
-          Export matching inventory CSV
-        </button>
-      </div>
-      <p className="muted">
-        The content checklist is a preparation aid, not publication approval.
-        Size-guide checks apply to size-based products. Exports cover all
-        matching loaded products and are for inventory review; use the separate
-        import template to create new drafts.
-      </p>
+          <label htmlFor="supplier-catalog-status">
+            <span id="supplier-catalog-status-label">Listing status</span>
+            <select
+              aria-labelledby="supplier-catalog-status-label"
+              id="supplier-catalog-status"
+              value={filters.status}
+              onChange={(e) =>
+                update(
+                  "status",
+                  e.target.value as SupplierCatalogFilters["status"],
+                )
+              }
+            >
+              <option value="">All statuses</option>
+              {Object.entries(LISTING_STATUS_LABELS).map(([value, label]) => (
+                <option value={value} key={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="supplier-catalog-category">
+            <span id="supplier-catalog-category-label">Product category</span>
+            <select
+              aria-labelledby="supplier-catalog-category-label"
+              id="supplier-catalog-category"
+              value={filters.category}
+              onChange={(e) =>
+                update(
+                  "category",
+                  e.target.value as SupplierCatalogFilters["category"],
+                )
+              }
+            >
+              <option value="">All categories</option>
+              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="supplier-catalog-visibility">
+            <span id="supplier-catalog-visibility-label">Shop visibility</span>
+            <select
+              id="supplier-catalog-visibility"
+              aria-labelledby="supplier-catalog-visibility-label"
+              value={filters.visibility}
+              onChange={(e) =>
+                update(
+                  "visibility",
+                  e.target.value as SupplierCatalogFilters["visibility"],
+                )
+              }
+            >
+              <option value="">All visibility</option>
+              <option value="live">Live in shop</option>
+              <option value="paused">Paused in shop</option>
+            </select>
+          </label>
+          <label htmlFor="supplier-catalog-inventory">
+            <span id="supplier-catalog-inventory-label">Inventory filter</span>
+            <select
+              aria-labelledby="supplier-catalog-inventory-label"
+              id="supplier-catalog-inventory"
+              value={filters.inventory}
+              onChange={(e) =>
+                update(
+                  "inventory",
+                  e.target.value as SupplierCatalogFilters["inventory"],
+                )
+              }
+            >
+              <option value="">All inventory</option>
+              <option value="out">Fully out of stock</option>
+              <option value="low">
+                A variant has 1–{LOW_STOCK_THRESHOLD} units
+              </option>
+              <option value="partial">Some variants unavailable</option>
+            </select>
+          </label>
+          <label htmlFor="supplier-catalog-content">
+            <span id="supplier-catalog-content-label">Content filter</span>
+            <select
+              aria-labelledby="supplier-catalog-content-label"
+              id="supplier-catalog-content"
+              value={filters.content}
+              onChange={(e) =>
+                update(
+                  "content",
+                  e.target.value as SupplierCatalogFilters["content"],
+                )
+              }
+            >
+              <option value="">All content</option>
+              <option value="gaps">With content gaps</option>
+              <option value="photos">Missing product photos</option>
+              <option value="size-guide">Missing size guide</option>
+              <option value="complete">All content checks filled</option>
+            </select>
+          </label>
+          <label htmlFor="supplier-catalog-sort">
+            <span id="supplier-catalog-sort-label">Sort supplier products</span>
+            <select
+              aria-labelledby="supplier-catalog-sort-label"
+              id="supplier-catalog-sort"
+              value={filters.sort}
+              onChange={(e) =>
+                update("sort", e.target.value as SupplierCatalogFilters["sort"])
+              }
+            >
+              <option value="recent">Recently updated</option>
+              <option value="oldest">Oldest update first</option>
+              <option value="name">Product name</option>
+              <option value="stock">Lowest total stock</option>
+              <option value="price">Lowest starting price</option>
+            </select>
+          </label>
+        </div>
+      </details>
+      {activeFilterCount || filters.search || filters.sort !== "recent" ? (
+        <div className="action-row">
+          <button className="btn btn-secondary" onClick={clear}>
+            Clear catalog filters
+          </button>
+        </div>
+      ) : null}
+
       {notice ? (
         <p className="callout" role="status">
           {notice}
@@ -454,6 +455,24 @@ function SupplierCatalogWorkspace() {
           </nav>
         </>
       )}
+      <div className="action-row supplier-catalog-actions">
+        <button
+          className="btn btn-secondary"
+          disabled={!matching.length || refreshing}
+          onClick={exportInventory}
+        >
+          Export matching inventory CSV
+        </button>
+      </div>
+      <details className="supplier-catalog-help">
+        <summary>About content checks and exports</summary>
+        <p className="muted">
+          The content checklist is a preparation aid, not publication approval.
+          Size-guide checks apply to size-based products. Exports cover all
+          matching loaded products and are for inventory review; use the separate
+          import template to create new drafts.
+        </p>
+      </details>
     </section>
   );
 }

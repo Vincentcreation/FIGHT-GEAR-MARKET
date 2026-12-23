@@ -70,6 +70,7 @@ function OperationsView({ account }: { account: PortalAccount }) {
           cases: support.cases,
           listings: portal.listings,
           applications: portal.applications,
+          listingChanges: portal.listingChanges,
           brands: portal.brands,
           period,
           now: Date.now(),
@@ -293,6 +294,14 @@ function OperationsView({ account }: { account: PortalAccount }) {
               <div>
                 <dt>Product reviews</dt>
                 <dd>{report.counts.productReviews}</dd>
+              </div>
+              <div>
+                <dt>
+                  {admin ? "Content updates to review" : "Content updates to finish"}
+                </dt>
+                <dd data-testid="ops-content-updates">
+                  {report.counts.contentUpdates}
+                </dd>
               </div>
             </dl>
             {report.queue.length ? (

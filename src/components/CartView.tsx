@@ -6,9 +6,12 @@ import { useState } from "react";
 import { useMarketplace } from "@/context/MarketplaceContext";
 import { CommissionControls } from "@/components/CommissionControls";
 import { formatUsd } from "@/lib/money";
+import { usePortal } from "@/context/PortalContext";
+import { ProductPhoto } from "@/components/ProductPhoto";
 
 export function CartView() {
   const router = useRouter();
+  const { catalogProducts } = usePortal();
   const {
     brandGroups,
     unavailableCart,
@@ -61,6 +64,9 @@ export function CartView() {
             One brand per order. If your cart has products from multiple brands,
             place a separate simulated order for each brand.
           </p>
+          <Link href="/catalog" className="section-link">
+            Continue shopping
+          </Link>
         </header>
         {unavailableCart.length ? (
           <section
@@ -131,24 +137,6 @@ export function CartView() {
                     <span className="currency-label">USD</span>
                   </p>
                 </div>
-                <div className="action-row">
-                  <Link
-                    href={`/requests/new?brand=${encodeURIComponent(group.brandId)}`}
-                    className="btn btn-secondary"
-                  >
-                    Request demo shipping quote
-                  </Link>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={group.items.some(
-                      (item) => item.quantity > item.stock || item.stock === 0,
-                    )}
-                    onClick={() => checkoutBrand(group.brandId)}
-                  >
-                    Place simulated order
-                  </button>
-                </div>
               </div>
               {group.items.some((item) => item.quantity > item.stock) ? (
                 <p className="form-error" role="alert">
@@ -157,60 +145,109 @@ export function CartView() {
                 </p>
               ) : null}
               <ul className="cart-lines">
-                {group.items.map((item) => (
-                  <li key={`${item.productId}-${item.variantId}`}>
-                    <div>
-                      <p className="cart-lines__name">{item.productName}</p>
-                      <p className="muted">
-                        {item.variantLabel} · {formatUsd(item.unitPriceUsd)}{" "}
-                        each ·{" "}
-                        {item.stock === 0
-                          ? "Out of stock"
-                          : `${item.stock} available`}
-                      </p>
-                    </div>
-                    <div className="cart-lines__controls">
-                      <label>
-                        Qty
-                        <input
-                          type="number"
-                          min={1}
-                          max={item.stock}
-                          step={1}
-                          disabled={item.stock === 0}
-                          value={item.quantity}
-                          onChange={(event) => {
-                            const saved = updateQuantity(
-                              item.productId,
-                              item.variantId,
-                              Number(event.target.value) || 1,
-                            );
-                            setError(
-                              saved
-                                ? null
-                                : "Choose a whole quantity within the available stock.",
-                            );
-                          }}
-                        />
-                      </label>
-                      <p>{formatUsd(item.lineTotalUsd)}</p>
-                      <button
-                        type="button"
-                        className="text-btn"
-                        onClick={() =>
-                          removeFromCart(item.productId, item.variantId)
-                        }
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                {group.items.map((item) => {
+                  const product = catalogProducts.find(
+                    (entry) => entry.id === item.productId,
+                  );
+                  return (
+                    <li key={`${item.productId}-${item.variantId}`}>
+                      <div className="cart-line-product">
+                        {product ? (
+                          <Link
+                            href={`/products/${product.slug}`}
+                            className="cart-line-photo"
+                            aria-label={`View ${item.productName}`}
+                          >
+                            <ProductPhoto
+                              image={product.images?.[0]}
+                              demoSrc={product.demoImage}
+                              name={product.name}
+                              color={product.color}
+                            />
+                          </Link>
+                        ) : null}
+                        <div>
+                          <p className="cart-lines__name">
+                            {product ? (
+                              <Link href={`/products/${product.slug}`}>
+                                {item.productName}
+                              </Link>
+                            ) : (
+                              item.productName
+                            )}
+                          </p>
+                          <p className="muted">
+                            {item.variantLabel} · {formatUsd(item.unitPriceUsd)}{" "}
+                            each ·{" "}
+                            {item.stock === 0
+                              ? "Out of stock"
+                              : `${item.stock} available`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="cart-lines__controls">
+                        <label>
+                          Qty
+                          <input
+                            type="number"
+                            min={1}
+                            max={item.stock}
+                            step={1}
+                            aria-label={`Quantity for ${item.productName} (${item.variantLabel})`}
+                            disabled={item.stock === 0}
+                            value={item.quantity}
+                            onChange={(event) => {
+                              const saved = updateQuantity(
+                                item.productId,
+                                item.variantId,
+                                Number(event.target.value) || 1,
+                              );
+                              setError(
+                                saved ? null : "Choose a whole quantity within the available stock.",
+                              );
+                            }}
+                          />
+                        </label>
+                        <p>{formatUsd(item.lineTotalUsd)}</p>
+                        <button
+                          type="button"
+                          className="text-btn"
+                          aria-label={`Remove ${item.productName} (${item.variantLabel})`}
+                          onClick={() =>
+                            removeFromCart(item.productId, item.variantId)
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
+              <div className="action-row brand-cart__checkout">
+                <Link
+                  href={`/requests/new?brand=${encodeURIComponent(group.brandId)}`}
+                  className="btn btn-secondary"
+                >
+                  Request demo shipping quote
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={group.items.some(
+                    (item) => item.quantity > item.stock || item.stock === 0,
+                  )}
+                  onClick={() => checkoutBrand(group.brandId)}
+                >
+                  Place simulated order
+                </button>
+              </div>
             </section>
           );
         })}
-        {error ? <p className="form-error">{error}</p> : null}
+        {error ? (
+          <p className="form-error" role="alert">{error}</p>
+        ) : null}
       </div>
 
       <aside className="cart-aside">

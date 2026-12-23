@@ -6,6 +6,7 @@ import type { SupportCase } from "./support";
 import { SUPPORT_REASONS, supportIsActive, supportReference } from "./support";
 import type { SupplierApplication } from "./supplier-applications";
 import type { Brand } from "./types";
+import type { ListingChange } from "./listing-changes";
 
 export type ReportingPeriod = "all" | "7d" | "30d";
 export type ConfirmedStatus = "accepted" | "shipped" | "delivered";
@@ -41,6 +42,7 @@ type OperationsInput = {
   cases: SupportCase[];
   listings: PortalListing[];
   applications: SupplierApplication[];
+  listingChanges?: ListingChange[];
   brands: Brand[];
   period: ReportingPeriod;
   now: number;
@@ -87,6 +89,14 @@ export function buildOperationsDashboard(input: OperationsInput) {
     (row) => row.simulation === true && inWorkspace(row.brandId),
   );
   const listings = input.listings.filter((row) => inWorkspace(row.brandId));
+  const contentChanges = (input.listingChanges ?? []).filter(
+    (change) =>
+      inWorkspace(change.brandId) &&
+      listings.some(
+        (listing) =>
+          listing.id === change.listingId && listing.brandId === change.brandId,
+      ),
+  );
   const applications = account.role === "admin" ? input.applications : [];
   const names = new Map(input.brands.map((brand) => [brand.id, brand.name]));
   const brandName = (id: string) => names.get(id) ?? id;
@@ -167,6 +177,11 @@ export function buildOperationsDashboard(input: OperationsInput) {
     applications: applications.filter((row) => row.status === "pending").length,
     drafts: listings.filter((row) => ["draft", "rejected"].includes(row.status))
       .length,
+    contentUpdates: contentChanges.filter((change) =>
+      account.role === "admin"
+        ? change.status === "pending_review"
+        : ["draft", "rejected"].includes(change.status),
+    ).length,
   };
   for (const request of requests) {
     let label = "";
@@ -249,6 +264,28 @@ export function buildOperationsDashboard(input: OperationsInput) {
       at: application.createdAt,
       priority: 3,
     });
+  for (const change of contentChanges) {
+    const reviewing =
+      account.role === "admin" && change.status === "pending_review";
+    const revising =
+      account.role === "supplier" && ["draft", "rejected"].includes(change.status);
+    if (!reviewing && !revising) continue;
+    const listing = listings.find((row) => row.id === change.listingId)!;
+    queue.push({
+      key: "content:" + change.id,
+      label: reviewing
+        ? "Published content awaiting review"
+        : change.status === "rejected"
+          ? "Content update needs revision"
+          : "Complete content update",
+      detail: `${brandName(change.brandId)} · ${listing.name}`,
+      href: reviewing
+        ? "/admin#content-review"
+        : `/supplier/products/${listing.id}/changes`,
+      at: reviewing ? change.submittedAt ?? change.updatedAt : change.updatedAt,
+      priority: reviewing ? 3 : 4,
+    });
+  }
   queue.sort(
     (a, b) =>
       a.priority - b.priority ||

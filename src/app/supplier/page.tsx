@@ -23,30 +23,34 @@ function SupplierDashboard() {
         </p>
       </header>
 
-      <div className="action-row" style={{ marginBottom: "1.25rem" }}>
-        <Link href="/supplier/products/new" className="btn btn-primary">
-          New product draft
-        </Link>
-        <Link href="/supplier/import" className="btn btn-secondary">
-          Import catalog CSV
-        </Link>
-        <Link href="/supplier/requests" className="btn btn-secondary">
-          Shipping requests
-        </Link>
-        <Link href="/supplier/support" className="btn btn-secondary">
-          Support inbox
-        </Link>
-        {brand ? (
-          <Link href={`/brands/${brand.slug}`} className="btn btn-secondary">
-            View brand profile
+      <div className="workspace-toolbar">
+        <div className="action-row supplier-primary-actions">
+          <Link href="/supplier/products/new" className="btn btn-primary">
+            New product draft
           </Link>
-        ) : null}
-        <button type="button" className="btn btn-secondary" onClick={signOut}>
-          Sign out
-        </button>
-        <Link href="/portal" className="btn btn-secondary">
-          Switch account
-        </Link>
+          <Link href="/supplier/import" className="btn btn-secondary">
+            Import catalog CSV
+          </Link>
+        </div>
+        <nav className="workspace-navigation" aria-label="Supplier workspace">
+          <Link href="/supplier/requests">
+            Shipping requests
+          </Link>
+          <Link href="/supplier/support">
+            Support inbox
+          </Link>
+          {brand ? (
+            <Link href={`/brands/${brand.slug}`}>
+              View brand profile
+            </Link>
+          ) : null}
+          <button type="button" className="text-btn" onClick={signOut}>
+            Sign out
+          </button>
+          <Link href="/portal">
+            Switch account
+          </Link>
+        </nav>
       </div>
 
       <SupplierCatalog />

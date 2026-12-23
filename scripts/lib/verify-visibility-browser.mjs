@@ -86,6 +86,7 @@ export async function verifyVisibilityBrowser({
     .getByRole("heading", { name: "Listing not found", exact: true })
     .waitFor();
   await choose(page, "supplier");
+  await page.getByText("Filter products", { exact: true }).click();
   await page
     .getByLabel("Shop visibility", { exact: true })
     .selectOption("paused");
@@ -174,6 +175,7 @@ export async function verifyVisibilityBrowser({
   );
   await button("Place simulated order").waitFor();
   await open("/supplier");
+  await page.getByText("Filter products", { exact: true }).click();
   await page
     .getByLabel("Shop visibility", { exact: true })
     .selectOption("live");

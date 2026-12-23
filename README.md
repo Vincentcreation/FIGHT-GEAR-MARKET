@@ -25,8 +25,9 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 The dev launcher accepts Next's `--hostname` / `--port` and preview-runner
-`--host` / `--strictPort` arguments. It enables the system TLS certificate store
-for Turbopack font downloads; it does not disable certificate verification.
+`--host` / `--strictPort` arguments. Bebas Neue and Manrope are bundled through
+`next/font/local`, with their licenses in [`src/app/fonts`](./src/app/fonts).
+No Google Fonts download is required for development or production builds.
 
 Other scripts:
 
@@ -84,6 +85,13 @@ desktop refinements remain visible. Search follows the URL through back/forward
 navigation. The cart shows a total per brand and keeps commission settings in an
 optional **Commission demo** panel. An empty supplier workspace links directly to
 the first product or CSV import, and admin review queues precede operations.
+
+The product page displays the selected variant's USD price and explains when
+all available units are already in the cart. Cart thumbnails and product names
+link back to their listing; customers can continue shopping without losing
+their cart. Supplier search stays visible, with advanced filters and explanatory
+notes in native disclosures. Content-review tasks appear in the operations
+queue for admins and, when revisions are needed, the supplier's own brand.
 
 `public/images/demo` contains generated, generic illustrative imagery for the
 fictional seed products. These are not supplier photographs. Only demo seed
