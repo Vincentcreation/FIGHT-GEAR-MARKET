@@ -2,6 +2,24 @@
 
 Mis à jour le 22 décembre 2026. Ce document concerne uniquement Fight Gear Market.
 
+## Revue produit avant raccordement du domaine
+
+Vincent a réservé son nom de domaine et demande une revue du produit avant sa mise en ligne. Cette priorité remplace la prise de contact fournisseur comme prochaine action immédiate. Le domaine, les DNS, les services hébergés, les paiements et la production restent inchangés ; la PR #2 reste ouverte et non fusionnée.
+
+Référence applicative de cette passe : `a6d411b9c4c5de2e243f89602c1dc4659a5be6a4`.
+
+- Fiche produit : prix unitaire en USD visible et mis à jour avec la variante ; explication quand toutes les unités disponibles sont déjà au panier.
+- Panier : visuels et noms reliés aux fiches, lien pour continuer ses achats, quantités/suppression identifiées par produit, cibles de 44 px et actions de commande après les articles. Les calculs et la simulation restent identiques.
+- Fournisseur : création/import prioritaires, navigation secondaire distincte, recherche toujours visible, filtres détaillés repliables avec compteur actif, indicateurs compacts sur mobile. Export et explications passent après les produits.
+- Administration : la revue a reproduit une contradiction entre une correction en attente et « aucune action ». Les corrections publiées à relire apparaissent maintenant dans les compteurs et tâches ; les brouillons/corrections de contenu propres au fournisseur apparaissent dans son espace. Les mises à jour terminées, d'une autre marque ou sans fiche correspondante sont exclues.
+- Aperçu : Bebas Neue et Manrope sont désormais servis par `next/font/local`, avec leurs licences SIL. Le blocage de téléchargement Google Fonts est résolu sans changer les polices, les dépendances ou les réglages TLS.
+
+Preuves locales sous Node.js 22 : lint et TypeScript réussis, 172 tests unitaires réussis dont deux nouveaux cas de régression du tableau de bord, 421 contrôles PostgreSQL isolés réussis. Le build local de vérification des polices a réussi ; la validation du dernier produit compilé se fait dans les deux jobs CI. L'aperçu géré a permis de vérifier l'accueil, le catalogue, la fiche, le panier, les filtres fournisseurs et la revue administrative. Un avertissement d'hydratation lié à l'attribut injecté par le navigateur d'inspection n'a pas été masqué dans le code.
+
+Validation compilée et captures : consulter les deux jobs [Verify marketplace de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks) sur le dernier commit. Les nouveaux parcours vérifient prix/variantes, stock déjà au panier, retour aux fiches, conservation du panier, filtres repliés et compteurs de contenu après demande de correction/approbation. Le panier et la navigation sont aussi contrôlés à 320, 768, 900 et 1024 px en complément des scénarios 375/1440 px. Les captures PNG des parcours fictifs sont conservées sept jours dans les artefacts `fgm-review-demo` et `fgm-review-supabase` ; aucune donnée réelle ni configuration d'authentification n'y est ajoutée.
+
+Prochaine étape après CI verte : revoir les écrans avec Vincent, puis préparer le premier catalogue autorisé et les services réels suivant [LAUNCH-READINESS.md](./LAUNCH-READINESS.md#revue-produit-avant-le-domaine). Ne pas raccorder le domaine pour présenter la démo locale comme une boutique en vente.
+
 ## Dépôt et branche
 
 - Remote vérifié : `https://github.com/Vincentcreation/FIGHT-GEAR-MARKET.git`.
@@ -55,16 +73,16 @@ Cette retouche ne change ni données de démo, ni logique, ni permissions, ni se
 
 Pour cette retouche, les vérifications locales sous Node.js 22 ont réussi : lint, TypeScript, 170 tests unitaires et 421 contrôles PostgreSQL isolés. Le build local reste soumis à la limite Google Fonts déjà documentée ; les builds et parcours compilés sont vérifiés dans la CI de la PR.
 
-### Rencontre fournisseur
+### Rencontre fournisseur après la revue produit
 
-Préparer une rencontre de **18 minutes avec un fournisseur**, puis obtenir **cinq à dix modèles autorisés** suivant la [checklist précise](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Le [déroulé de présentation](./LAUNCH-READINESS.md#présentation-courte--18-minutes) est prêt. Aucun contact n'a été envoyé. Ne pas commencer un nouveau module avant son retour.
+Après le retour visuel de Vincent, préparer une rencontre de **18 minutes avec un fournisseur**, puis obtenir **cinq à dix modèles autorisés** suivant la [checklist précise](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Le [déroulé de présentation](./LAUNCH-READINESS.md#présentation-courte--18-minutes) est prêt. Aucun contact n'a été envoyé. Corriger les défauts essentiels avant d'ajouter un module.
 
 ## Reprendre sans dériver
 
 1. Lire `AGENTS.md`, puis `ROADMAP.md` et la checklist dans `LAUNCH-READINESS.md`.
 2. Vérifier remote, arbre de travail, head réel et checks de la PR #2 ; ne pas écraser de changement concurrent.
 3. Utiliser la démo par défaut. Les vrais services restent inactifs ; le mode connecté des tests utilise des réponses HTTP fictives.
-4. Vérifier les parcours client/fournisseur/admin existants avant d'ajouter une fonction. La prochaine étape après clôture est un retour fournisseur et un catalogue autorisé, pas un nouveau module.
+4. Vérifier les parcours client/fournisseur/admin et le retour visuel de Vincent avant le raccordement du domaine. Préparer ensuite un catalogue autorisé ; ne pas ajouter un module pour remplacer cette validation.
 
 ## Vérifications
 
@@ -75,7 +93,7 @@ node --import tsx --test scripts/*.test.ts
 npm run verify:supplier-database
 ```
 
-Les builds et parcours navigateur compilés sont exécutés dans GitHub Actions en modes `demo` et `supabase`. En Work Mode, l'aperçu interactif utilise uniquement le daemon `sites-preview`. Le poste peut ne pas pouvoir télécharger Google Fonts pour un build local ; ne pas désactiver TLS. La CI vérifie le vrai build.
+Les builds et parcours navigateur compilés sont exécutés dans GitHub Actions en modes `demo` et `supabase`. En Work Mode, l'aperçu interactif utilise uniquement le daemon `sites-preview`. Les polices locales suppriment le téléchargement Google Fonts lors du build ; conserver leurs licences et la vérification TLS normale.
 
 ## Limites et retour arrière
 

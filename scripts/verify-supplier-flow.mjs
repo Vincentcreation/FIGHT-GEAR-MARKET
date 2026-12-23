@@ -293,7 +293,9 @@ try {
   );
   await page.getByRole("button", { name: /Add to cart/i }).click();
   assert(
-    await page.getByRole("button", { name: /Add to cart/i }).isDisabled(),
+    await page.getByRole("button", {
+      name: "All stock is in your cart", exact: true,
+    }).isDisabled(),
     "Cumulative demo cart quantity must respect stock",
   );
   await signInAs(/Nak Muay Forge supplier/i);

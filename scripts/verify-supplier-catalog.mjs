@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import Papa from "papaparse";
 import { chromium } from "playwright";
+import path from "node:path";
+import { ensureDir, resolveArtifactsDir } from "./lib/paths.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
 const connected = process.env.NEXT_PUBLIC_FGM_DATA_MODE === "supabase";
+const artifactsDir = ensureDir(resolveArtifactsDir());
 const roles = {
   supplier: {
     id: "00000000-0000-4000-8000-000000000091",
@@ -305,6 +308,10 @@ try {
     .getByRole("list", { name: "Supplier product results", exact: true })
     .locator(":scope > li");
   assert.equal(await cards.count(), 10);
+  for (const width of [375, 1440]) {
+    await fits(page, width);
+    await page.screenshot({ path: path.join(artifactsDir, `supplier-catalog-${connected ? "connected" : "demo"}-${width}.png`) });
+  }
   await catalog
     .getByRole("button", { name: "Next products", exact: true })
     .click();

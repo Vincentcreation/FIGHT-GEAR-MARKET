@@ -855,7 +855,9 @@ try {
   await shopper.getByRole("button", { name: /Add to cart/ }).click();
   assert.equal(await shopper.locator(".cart-count").innerText(), "2");
   assert(
-    await shopper.getByRole("button", { name: /Add to cart/ }).isDisabled(),
+    await shopper.getByRole("button", {
+      name: "All stock is in your cart", exact: true,
+    }).isDisabled(),
     "Cart cannot accumulate above stock",
   );
   await supplier.goto(listingUrl, { waitUntil: "networkidle" });

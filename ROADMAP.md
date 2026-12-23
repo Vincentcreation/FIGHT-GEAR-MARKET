@@ -2,6 +2,20 @@
 
 Mission du 22 décembre 2026 : une démo professionnelle à présenter aux premiers fournisseurs. Le pilote commercial et les services réels restent une étape distincte.
 
+## Priorité actuelle — revue du produit avant le domaine
+
+Vincent souhaite finaliser l'expérience avant d'utiliser son nom de domaine réservé. La passe `a6d411b9` corrige les défauts observés, sans ajouter de module ni activer de service :
+
+| Écran | Correction livrée | Validation |
+| --- | --- | --- |
+| Produit | Prix de la variante choisie bien visible, état explicite quand le stock est déjà au panier | Parcours de sélection et limite de stock ajoutés |
+| Panier | Visuels et liens vers les fiches, poursuite des achats, articles avant confirmation, contrôles identifiés et tactiles | Navigation sans perte du panier ; largeurs de 320 à 1440 px |
+| Fournisseur | Produits avant export/aide, filtres détaillés repliables avec compteur, indicateurs mobiles compacts et actions hiérarchisées | Filtres combinés, repli sans perte du résultat, export et isolation conservés |
+| Administration | Corrections de contenu comptées et reliées aux tâches de revue/révision | Deux tests unitaires et parcours admin/fournisseur après rejet/approbation |
+| Présentation | Mêmes polices embarquées avec leurs licences | Build local sans téléchargement Google Fonts ; aperçu disponible pour QA |
+
+Local : lint, TypeScript, 172 tests et 421 contrôles PostgreSQL réussis. [Validation compilée et captures sur la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks). La [grille de préparation avant domaine](./LAUNCH-READINESS.md#revue-produit-avant-le-domaine) distingue ce produit de démonstration et les conditions nécessaires pour vendre.
+
 ## Point de départ vérifié
 
 - Dépôt : `Vincentcreation/FIGHT-GEAR-MARKET` ; PR [#2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2), ouverte et non fusionnée.
@@ -39,7 +53,7 @@ Le détail des résultats et les références des tests de cette livraison figur
 
 Positionnement retenu : fournisseurs basés en Thaïlande et expédition directe depuis la Thaïlande, d'abord vers l'Amérique du Nord puis d'autres destinations confirmées. L'accueil, le catalogue, le footer, les pages About/Help/Sell et les métadonnées portent ce message, en gardant frappe, grappling et entraînement. Le pays de fabrication reste à vérifier par modèle ; la fiabilité et les délais réels doivent être prouvés avant toute garantie.
 
-Présenter la démo à **un fournisseur pilote**, recueillir son retour et obtenir un petit catalogue autorisé (cible : cinq à dix modèles). Utiliser la [checklist du premier fournisseur](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Aucun contact externe n'est envoyé automatiquement.
+Après la revue du produit avec Vincent, présenter la démo à **un fournisseur pilote**, recueillir son retour et obtenir un petit catalogue autorisé (cible : cinq à dix modèles). Utiliser la [checklist du premier fournisseur](./LAUNCH-READINESS.md#checklist-précise--premier-fournisseur-réel). Aucun contact externe n'est envoyé automatiquement.
 
 L'ouverture de comptes réels partagés exige ensuite un environnement dédié explicitement autorisé, des essais Auth/Storage hébergés et des droits vérifiés avec des comptes distincts. Les ventes exigent en plus les accords, le transport, les retours, le paiement et les responsabilités confirmés.
 

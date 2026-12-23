@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { expect } from "playwright/test";
+import path from "node:path";
+import { ensureDir, resolveArtifactsDir } from "./lib/paths.mjs";
 
 // Disposable local-demo presentation checks; no external account or service.
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
+const artifactsDir = ensureDir(resolveArtifactsDir());
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 let activePage;
@@ -194,10 +197,13 @@ try {
   await page.waitForURL("**/catalog");
   await page.getByRole("link", { name: "Cart 1", exact: true }).click();
   await page.waitForURL("**/cart");
+  await page.getByRole("button", { name: "Place simulated order", exact: true }).waitFor();
+  await page.screenshot({ path: path.join(artifactsDir, "pilot-cart-375.png"), fullPage: true });
   for (const width of [320, 768, 900, 1024, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await fits(page, `cart and navigation at ${width}px`);
   }
+  await page.screenshot({ path: path.join(artifactsDir, "pilot-cart-1440.png"), fullPage: true });
   await page.setViewportSize({ width: 375, height: 950 });
   const buyerField = await page
     .getByLabel("Buyer name", { exact: true })

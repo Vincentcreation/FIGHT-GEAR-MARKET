@@ -4,6 +4,20 @@ Le dépôt prépare une démonstration commerciale de la marketplace. Les nouvel
 
 État technique et preuves : [POINT-DE-REPRISE.md](./POINT-DE-REPRISE.md). Priorités du pilote : [ROADMAP.md](./ROADMAP.md).
 
+## Revue produit avant le domaine
+
+Le nom de domaine est réservé selon Vincent. Il reste distinct de l'hébergement et de l'ouverture des ventes. Cette revue ne modifie ni DNS ni production et ne constitue pas une autorisation de mise en ligne.
+
+| Ordre | Résultat à obtenir | Critère pour avancer |
+| --- | --- | --- |
+| 1. Expérience | Client, fournisseur et admin comprennent leur prochaine action ; affichage mobile et ordinateur lisible | Parcours compilés verts sur la PR #2 et retour visuel de Vincent sur accueil, fiche, panier et espace fournisseur |
+| 2. Vrai catalogue | Un fournisseur établi en Thaïlande et cinq à dix modèles autorisés | Droits écrits, photos propres aux modèles, variantes/SKU, prix/devise, mesures et stock confirmés ; répétition import → correction → publication |
+| 3. Fonctionnement réel | Comptes partagés privés et suivi fiable des commandes | Environnement dédié et budget autorisés ; vrais essais Auth/email/Storage et rôles distincts, sauvegarde/restauration, réservation/gestion du stock et flux de paiement retenu validés |
+| 4. Transport et service | Un premier marché réellement desservi, coûts et responsabilités explicites | Départ de Thaïlande, devis daté, colis test suivi, droits/taxes, retours, support, commission et règlement convenus |
+| 5. Domaine et ouverture | Mise en service du produit validé | Hébergement retenu, configuration et HTTPS vérifiés, tests sur l'environnement final puis autorisation explicite avant publication/vente |
+
+Les retouches de cette passe portent sur la visibilité du prix, le retour du panier vers les produits, l'accès plus rapide au catalogue fournisseur et les corrections à traiter dans le tableau de bord. Les polices sont désormais embarquées pour rendre les builds reproductibles. La grille complète ci-dessous reste nécessaire avant les comptes fournisseurs et ventes réels : les commandes, frais et marques de démonstration n'en constituent pas la preuve.
+
 ## Checklist précise — premier fournisseur réel
 
 Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle, autorisation, entente ou activation n'est présumée acquise.
