@@ -35,6 +35,8 @@ const user = (a) => ({
 let fault = "";
 const authWrites = [];
 const resets = [];
+const signups = [];
+const confirmations = [];
 const requestTrace = [];
 let dataWrites = 0;
 const sessions = new Map(accounts.map((a) => ["access-test-" + a.id, a]));
@@ -62,6 +64,26 @@ async function api(route) {
       body: JSON.stringify(data),
     });
   if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+  if (url.pathname === "/auth/v1/signup") {
+    assert.equal(method, "POST");
+    const body = request.postDataJSON();
+    signups.push(body);
+    assert.equal(body.password, "test-only-password");
+    assert.deepEqual(body.data, {});
+    assert.equal(url.searchParams.get("redirect_to"), base + (body.email.startsWith("buyer-") ? "/account" : "/sell"));
+    return reply({ id: "00000000-0000-4000-8000-000000000073", email: body.email,
+      aud: "authenticated", role: "authenticated", user_metadata: {}, identities: [] });
+  }
+  if (url.pathname === "/auth/v1/resend") {
+    assert.equal(method, "POST");
+    const body = request.postDataJSON();
+    assert.equal(body.type, "signup");
+    assert(!body.data && !body.password, "Resending must not create accounts or assign roles");
+    assert.equal(url.searchParams.get("redirect_to"), base + (body.email.startsWith("buyer-") ? "/account" : "/sell"));
+    confirmations.push(body.email);
+    if (fault === "rate") return reply({ code: "over_email_send_rate_limit", msg: "private-provider-error" }, 429);
+    return reply({}); // Same response for known and unknown addresses.
+  }
   if (url.pathname === "/auth/v1/recover") {
     assert.equal(method, "POST");
     assert.equal(
@@ -294,10 +316,92 @@ try {
       );
       await fits(page, 375);
     }
+    await page.goto(base + "/account/confirm-email", { waitUntil: "networkidle" });
+    await page.getByText("This local demo does not send emails.", { exact: false }).waitFor();
+    assert.equal(await page.locator('input[type="email"]').count(), 0);
+    await fits(page, 375);
+    await fits(page, 1440);
     console.log(
       "ACCOUNT DEMO PASSED — profile persistence, account isolation, sign-out, 375/1440px and no Auth/email calls",
     );
   } else {
+    for (const width of [375, 1440]) {
+      for (const destination of ["account", "sell"]) {
+        const signupPage = await pageAt("/" + destination, width);
+        await signupPage.clock.install();
+        if (destination === "account") await signupPage.getByRole("button", { name: "New here? Create an account", exact: true }).click();
+        const email = `${destination === "account" ? "buyer" : "supplier"}-${width}@example.test`;
+        await signupPage.getByLabel("Email", { exact: true }).fill(email);
+        await signupPage.getByLabel("Password", { exact: true }).fill("test-only-password");
+        await signupPage.getByLabel("Confirm password", { exact: true }).fill("different-test-password");
+        const create = signupPage.getByRole("button", { name: destination === "account" ? "Create buyer account" : "Create account", exact: true });
+        const before = signups.length;
+        await create.click();
+        await signupPage.getByText("The passwords do not match.", { exact: true }).waitFor();
+        assert.equal(signups.length, before, "Mismatched passwords must not contact Auth");
+        await signupPage.getByLabel("Confirm password", { exact: true }).fill("test-only-password");
+        await create.click();
+        await signupPage.getByRole("heading", { name: "Confirm your email", exact: true }).waitFor();
+        assert.equal(signups.length, before + 1);
+        assert.equal(await signupPage.locator('input[type="password"]').count(), 0);
+        assert.equal(await signupPage.getByLabel("Confirmation email", { exact: true }).inputValue(), email);
+        assert.equal(await signupPage.getByTestId("supplier-application-form").count(), 0);
+        assert(await signupPage.getByRole("button", { name: /Resend available in/ }).isDisabled());
+        await signupPage.clock.fastForward(61_000);
+        await signupPage.getByRole("button", { name: "Resend confirmation email", exact: true }).click();
+        await signupPage.getByRole("status").filter({ hasText: "If this account needs confirmation" }).waitFor();
+        assert.equal(confirmations.at(-1), email);
+        assert.equal(signups.length, before + 1, "Resending must not recreate an account");
+        assert(await signupPage.getByRole("button", { name: /Resend available in/ }).isDisabled());
+        await fits(signupPage, width);
+        await signupPage.getByRole("button", { name: "Use a different email to create an account", exact: true }).click();
+        assert.equal(await signupPage.getByLabel("Email", { exact: true }).inputValue(), "");
+        assert.equal(await signupPage.getByLabel("Password", { exact: true }).inputValue(), "");
+        await signupPage.goto(base + "/requests", { waitUntil: "networkidle" });
+        await signupPage.getByRole("heading", { name: "Your private requests", exact: true }).waitFor();
+        await signupPage.context().close();
+      }
+    }
+    const confirmationPage = await pageAt("/account/confirm-email?for=sell", 375);
+    await confirmationPage.getByLabel("Confirmation email", { exact: true }).fill(accounts[1].email);
+    await confirmationPage.getByRole("button", { name: "Resend confirmation email", exact: true }).click();
+    const confirmationMessage = await confirmationPage.getByRole("status").filter({ hasText: "If this account needs confirmation" }).innerText();
+    await confirmationPage.reload({ waitUntil: "networkidle" });
+    await confirmationPage.getByLabel("Confirmation email", { exact: true }).fill("unknown@example.test");
+    await confirmationPage.getByRole("button", { name: "Resend confirmation email", exact: true }).click();
+    assert.equal(await confirmationPage.getByRole("status").filter({ hasText: "If this account needs confirmation" }).innerText(), confirmationMessage);
+    fault = "rate";
+    await confirmationPage.reload({ waitUntil: "networkidle" });
+    await confirmationPage.getByLabel("Confirmation email", { exact: true }).fill("unknown@example.test");
+    await confirmationPage.getByRole("button", { name: "Resend confirmation email", exact: true }).click();
+    await confirmationPage.getByRole("alert").filter({ hasText: "Too many attempts" }).waitFor();
+    assert(!(await confirmationPage.locator("main").innerText()).includes("private-provider-error"));
+    fault = "";
+    await confirmationPage.context().close();
+    for (const destination of ["account", "sell"]) {
+      const expired = await pageAt(`/${destination}#error=access_denied&error_code=otp_expired&error_description=private-mailbox-detail`, 375);
+      await expired.getByRole("alert").filter({ hasText: "This confirmation link has expired" }).waitFor();
+      assert.equal(new URL(expired.url()).hash, "");
+      assert(!(await expired.locator("main").innerText()).includes("private-mailbox-detail"));
+      await expired.getByRole("link", { name: "Request a confirmation email", exact: true }).click();
+      await expired.getByRole("heading", { name: "Confirm your email", exact: true }).waitFor();
+      await fits(expired, 375);
+      await fits(expired, 1440);
+      const confirmedUser = destination === "account" ? accounts[0] : accounts[1];
+      const callback = new URLSearchParams({
+        access_token: "access-test-" + confirmedUser.id,
+        refresh_token: "test-refresh", token_type: "bearer",
+        expires_in: "3600", type: "signup",
+      });
+      await expired.goto(base + "/" + destination + "#" + callback, { waitUntil: "networkidle" });
+      assert.equal(new URL(expired.url()).hash, "", "SDK consumes confirmation credentials");
+      await expired.goto(base + "/account/settings", { waitUntil: "networkidle" });
+      await expired.getByLabel("Profile name", { exact: true }).waitFor();
+      assert.equal(await expired.getByLabel("Profile name", { exact: true }).inputValue(), confirmedUser.name);
+      await expired.reload({ waitUntil: "networkidle" });
+      assert.equal(await expired.getByLabel("Profile name", { exact: true }).inputValue(), confirmedUser.name);
+      await expired.context().close();
+    }
     const page = await pageAt("/account/forgot-password", 375);
     await page
       .getByLabel("Email address", { exact: true })
@@ -543,7 +647,7 @@ try {
     );
     assert.equal(dataWrites, 0);
     console.log(
-      "CONNECTED ACCOUNT ACCESS PASSED — reset requests, indistinguishable email responses, rate errors, recovery callback/reload, password confirmation/policy/expiry, profile persistence and lost-ack recovery, identity isolation and no marketplace writes",
+      "CONNECTED ACCOUNT ACCESS PASSED — buyer/supplier signup and confirmation resend at 375/1440px, cooldown, expired links, indistinguishable email responses, rate errors, reset requests, recovery callback/reload, password confirmation/policy/expiry, profile persistence and lost-ack recovery, identity isolation and no marketplace writes",
     );
   }
   assert.deepEqual(pageErrors, [], "Account pages must have no runtime errors");

@@ -9,8 +9,11 @@ import {
   recoveryMarkerIsValid,
   RECOVERY_WINDOW_MS,
   validateNewPassword,
+  signupRedirect,
 } from "../src/lib/account-access";
 import {
+  createAccount,
+  resendAccountConfirmation,
   requestAccountReset,
   saveAccountDisplayName,
   updateAccountPassword,
@@ -276,4 +279,79 @@ test("password errors retain no credentials and distinguish policy/rate-limit me
     accountErrorMessage(new Error(password), "password"),
     new RegExp(password),
   );
+});
+
+function signupDouble(options: { session?: boolean; error?: unknown } = {}) {
+  const signups: unknown[] = [];
+  const confirmations: unknown[] = [];
+  const client = { auth: {
+    signUp: async (attributes: unknown) => {
+      signups.push(attributes);
+      return { data: { session: options.session ? { user: { id: "buyer-a" } } : null }, error: options.error ?? null };
+    },
+    resend: async (attributes: unknown) => {
+      confirmations.push(attributes);
+      return { error: options.error ?? null };
+    },
+  } } as unknown as Parameters<typeof createAccount>[0];
+  return { client, signups, confirmations };
+}
+
+test("buyer and supplier signup trim email, preserve passwords and assign no roles", async () => {
+  const fake = signupDouble();
+  for (const destination of ["account", "sell"] as const) {
+    assert.equal(await createAccount(fake.client, " fighter@example.test ", " " + password,
+      "https://fgm.example/ignored?next=https://other.test", destination), "confirmation_required");
+    assert.deepEqual(fake.signups.at(-1), {
+      email: "fighter@example.test", password: " " + password,
+      options: { emailRedirectTo: "https://fgm.example/" + destination },
+    });
+  }
+  assert.equal(await createAccount(signupDouble({ session: true }).client, "a@example.test",
+    password, "https://fgm.example", "account"), "signed_in");
+});
+
+test("invalid signup email, password and origin never call Auth", async () => {
+  const fake = signupDouble();
+  for (const email of ["no-address", "a @example.test", "a".repeat(255) + "@example.test"])
+    await assert.rejects(createAccount(fake.client, email, password, "https://fgm.example", "sell"));
+  for (const value of ["short", "a".repeat(129)])
+    await assert.rejects(createAccount(fake.client, "a@example.test", value, "https://fgm.example", "sell"));
+  for (const origin of ["javascript:alert(1)", "ftp://fgm.example", "https://user:secret@fgm.example"])
+    await assert.rejects(createAccount(fake.client, "a@example.test", password, origin, "sell"));
+  assert.deepEqual(fake.signups, []);
+});
+
+test("resending confirmation uses only the existing-signup API and fixed destinations", async () => {
+  const fake = signupDouble();
+  for (const destination of ["account", "sell"] as const) {
+    await resendAccountConfirmation(fake.client, " fighter@example.test ", "https://fgm.example", destination);
+    assert.deepEqual(fake.confirmations.at(-1), {
+      type: "signup", email: "fighter@example.test",
+      options: { emailRedirectTo: "https://fgm.example/" + destination },
+    });
+  }
+  assert.deepEqual(fake.signups, []);
+  assert.equal(signupRedirect("https://fgm.example", "https://other.test" as "sell"), "https://fgm.example/sell");
+});
+
+test("invalid confirmation requests never call Auth or create an account", async () => {
+  const fake = signupDouble();
+  await assert.rejects(resendAccountConfirmation(fake.client, "invalid", "https://fgm.example", "account"));
+  await assert.rejects(resendAccountConfirmation(fake.client, "a@example.test", "file:///tmp/fgm", "account"));
+  assert.deepEqual(fake.confirmations, []);
+  assert.deepEqual(fake.signups, []);
+});
+
+test("Auth signup and confirmation failures propagate for safe UI handling", async () => {
+  const error = { code: "over_email_send_rate_limit", message: "private-mailbox-detail" };
+  const fake = signupDouble({ error });
+  await assert.rejects(createAccount(fake.client, "a@example.test", password, "https://fgm.example", "sell"), (value) => value === error);
+  await assert.rejects(resendAccountConfirmation(fake.client, "a@example.test", "https://fgm.example", "sell"), (value) => value === error);
+  for (const action of ["signup", "signin", "confirmation"] as const) {
+    assert.match(accountErrorMessage(error, action), /Wait a few minutes/);
+    assert.doesNotMatch(accountErrorMessage(error, action), /private-mailbox-detail/);
+  }
+  assert.equal(accountErrorMessage({ code: "user_not_found" }, "signin"),
+    accountErrorMessage({ code: "email_not_confirmed" }, "signin"));
 });

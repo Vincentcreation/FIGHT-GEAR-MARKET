@@ -777,6 +777,8 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
       setError(null);
     },
     signUpWithPassword: async () => "error",
+    confirmationLinkInvalid: false,
+    resendConfirmation: async () => ({ ok: false, message: "The local demo does not send emails." }),
     submitApplication,
     reviewApplication,
     error,

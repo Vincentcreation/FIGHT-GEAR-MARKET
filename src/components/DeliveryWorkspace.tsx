@@ -14,6 +14,8 @@ import { useMarketplace } from "@/context/MarketplaceContext";
 import { useDelivery } from "@/context/DeliveryContext";
 import { PortalGate } from "./PortalGate";
 import { OrderSupport } from "./OrderSupport";
+import { ConfirmationEmailForm, ConfirmationLinkNotice } from "./EmailConfirmation";
+import { validateNewPassword } from "@/lib/account-access";
 import {
   DELIVERY_LABELS,
   deliveryReference,
@@ -65,14 +67,27 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
   const [creating, setCreating] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
   const destination = brandId
     ? `/requests/new?brand=${encodeURIComponent(brandId)}`
     : "/requests";
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    setPasswordError("");
+    if (creating) {
+      try {
+        validateNewPassword(password, passwordConfirmation);
+      } catch (error) {
+        setPasswordError(
+          error instanceof Error ? error.message : "Check your password.",
+        );
+        return;
+      }
+    }
     setBusy(true);
     setConfirmation(false);
     try {
@@ -81,6 +96,7 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
         if (result === "confirmation_required") {
           setConfirmation(true);
           setPassword("");
+          setPasswordConfirmation("");
         }
         if (result === "signed_in") router.push(destination);
       } else if (await signInWithPassword(email, password))
@@ -98,6 +114,7 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
           Keep shipping quotes and demo order updates together in your account.
         </p>
       </header>
+      <ConfirmationLinkNotice destination="account" />
       {!hydrated ? (
         <p className="muted">Loading account…</p>
       ) : identity ? (
@@ -136,6 +153,21 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
             Use buyer demo
           </button>
         </div>
+      ) : confirmation ? (
+        <ConfirmationEmailForm
+          destination="account"
+          initialEmail={email}
+          initiallySent
+          onSignIn={() => {
+            setConfirmation(false);
+            setCreating(false);
+          }}
+          onStartOver={() => {
+            setConfirmation(false);
+            setCreating(true);
+            setEmail("");
+          }}
+        />
       ) : (
         <form className="portal-form" onSubmit={submit}>
           <h2>{creating ? "Create a buyer account" : "Buyer sign-in"}</h2>
@@ -156,13 +188,32 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
             <input
               type="password"
               autoComplete={creating ? "new-password" : "current-password"}
-              minLength={creating ? 8 : undefined}
+              minLength={creating ? 12 : undefined}
+              maxLength={creating ? 128 : undefined}
               required
               value={password}
               disabled={busy}
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
+          {creating ? (
+            <>
+              <label>
+                Confirm password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  value={passwordConfirmation}
+                  disabled={busy}
+                  onChange={(event) => setPasswordConfirmation(event.target.value)}
+                />
+              </label>
+              <p className="muted">Use 12–128 characters.</p>
+            </>
+          ) : null}
           <button className="btn btn-primary" disabled={busy}>
             {busy
               ? "Please wait…"
@@ -171,7 +222,12 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
                 : "Sign in as buyer"}
           </button>
           {!creating ? (
-            <Link href="/account/forgot-password">Forgot your password?</Link>
+            <>
+              <Link href="/account/forgot-password">Forgot your password?</Link>
+              <Link href="/account/confirm-email?for=account">
+                Need a confirmation email?
+              </Link>
+            </>
           ) : null}
           <button
             type="button"
@@ -180,6 +236,9 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
             onClick={() => {
               setCreating(!creating);
               setConfirmation(false);
+              setPassword("");
+              setPasswordConfirmation("");
+              setPasswordError("");
             }}
           >
             {creating
@@ -188,12 +247,7 @@ export function BuyerAccount({ brandId }: { brandId?: string }) {
           </button>
         </form>
       )}
-      {confirmation ? (
-        <p className="callout" role="status">
-          Check your email to confirm your account, then return here and sign
-          in. You can reopen your cart to request a quote.
-        </p>
-      ) : null}
+      {passwordError ? <p className="form-error" role="alert">{passwordError}</p> : null}
       {error ? (
         <p className="form-error" role="alert">
           {error}

@@ -14,6 +14,7 @@
 - Continue authorized reversible code, documentation, tests and PR updates autonomously; do not ask for GO between steps.
 - Do not merge PRs, deploy to production, change production data/settings, activate hosted services or spend money without explicit user authorization. Do not send supplier outreach/email or real notifications.
 - Keep the default browser-local demo. Supabase code/migrations are prepared only; connected automated tests use disposable HTTP doubles and PostgreSQL fixtures, not a hosted project.
+- Current authorized phase: prepare real buyer/supplier accounts, including signup, email confirmation/resend, sign-in and recovery. No dedicated FGM project exists yet. Organization selection and any nonzero hosted cost remain pending; never reuse the Client App, recovery-test or coaching-site databases. See `REAL-ACCOUNTS.md` for activation and acceptance checks. Keep the existing private review site in demo mode.
 - Preserve the visible DEMO notice, fictional-brand/illustration labels and simulated-order language. Do not claim real payment, worldwide shipping, verified suppliers or commercial terms that have not been agreed.
 - Keep published-content review, pause/resume, private contacts, role/brand isolation, revision checks, immutable order/support snapshots and insert-only import semantics. Never bypass RLS or move trusted role assignment into client metadata.
 - Do not copy generated illustrations onto supplier products. Real supplier photos/specifications require permission and product-specific confirmation.

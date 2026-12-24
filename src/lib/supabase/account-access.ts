@@ -1,9 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   AccountAccessError,
+  accountRedirect,
+  normalizeAccountEmail,
   normalizeDisplayName,
   PASSWORD_RESET_PATH,
+  signupRedirect,
   validateNewPassword,
+  type SignupDestination,
 } from "../account-access";
 
 type AccountClient = {
@@ -13,19 +17,53 @@ type AccountClient = {
   >;
 };
 
+type SignupClient = {
+  auth: Pick<SupabaseClient["auth"], "signUp" | "resend">;
+};
+
+export async function createAccount(
+  client: SignupClient,
+  email: string,
+  password: string,
+  origin: string,
+  destination: SignupDestination,
+): Promise<"signed_in" | "confirmation_required"> {
+  const address = normalizeAccountEmail(email);
+  validateNewPassword(password, password);
+  const { data, error } = await client.auth.signUp({
+    email: address,
+    password,
+    options: { emailRedirectTo: signupRedirect(origin, destination) },
+  });
+  if (error) throw error;
+  // The provider may obfuscate existing users. Never infer account existence
+  // or grant supplier access from the signup response or user metadata.
+  return data.session ? "signed_in" : "confirmation_required";
+}
+
+export async function resendAccountConfirmation(
+  client: SignupClient,
+  email: string,
+  origin: string,
+  destination: SignupDestination,
+) {
+  const address = normalizeAccountEmail(email);
+  const { error } = await client.auth.resend({
+    type: "signup",
+    email: address,
+    options: { emailRedirectTo: signupRedirect(origin, destination) },
+  });
+  if (error) throw error;
+}
+
 export async function requestAccountReset(
   client: AccountClient,
   email: string,
   origin: string,
 ) {
-  const address = email.trim();
-  if (address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))
-    throw new AccountAccessError("Enter a valid email address.");
-  const redirect = new URL(PASSWORD_RESET_PATH, origin);
-  if (!["http:", "https:"].includes(redirect.protocol))
-    throw new AccountAccessError("Account recovery is not configured.");
+  const address = normalizeAccountEmail(email);
   const { error } = await client.auth.resetPasswordForEmail(address, {
-    redirectTo: redirect.href,
+    redirectTo: accountRedirect(origin, PASSWORD_RESET_PATH),
   });
   if (error) throw error;
 }

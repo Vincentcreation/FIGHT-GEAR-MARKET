@@ -102,6 +102,7 @@ export default function PortalSignInPage() {
               type="email"
               autoComplete="username"
               required
+              maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={busy}
@@ -126,6 +127,7 @@ export default function PortalSignInPage() {
             {busy ? "Signing in…" : "Sign in"}
           </button>
           <Link href="/account/forgot-password">Forgot your password?</Link>
+          <Link href="/account/confirm-email?for=sell">Need a confirmation email?</Link>
         </form>
       ) : null}
 

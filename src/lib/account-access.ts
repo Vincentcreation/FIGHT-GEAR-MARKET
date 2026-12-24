@@ -3,8 +3,31 @@ export const RECOVERY_WINDOW_MS = 30 * 60 * 1000;
 export const RECOVERY_STORAGE_KEY = "fgm-password-recovery";
 
 export type AccountActionResult = { ok: true } | { ok: false; message: string };
+export type SignupDestination = "sell" | "account";
 
 export class AccountAccessError extends Error {}
+
+export function normalizeAccountEmail(value: string) {
+  const address = value.trim();
+  if (address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))
+    throw new AccountAccessError("Enter a valid email address.");
+  return address;
+}
+
+export function accountRedirect(origin: string, path: string) {
+  const redirect = new URL(path, origin);
+  if (
+    !["http:", "https:"].includes(redirect.protocol) ||
+    redirect.username ||
+    redirect.password
+  )
+    throw new AccountAccessError("Account access is not configured.");
+  return redirect.href;
+}
+
+export function signupRedirect(origin: string, destination: SignupDestination) {
+  return accountRedirect(origin, destination === "account" ? "/account" : "/sell");
+}
 
 export function normalizeDisplayName(value: string): string {
   const name = value.trim().replace(/\s+/g, " ");
@@ -62,7 +85,7 @@ export function recoveryCallbackHasError(search: string, hash: string) {
 
 export function accountErrorMessage(
   error: unknown,
-  action: "reset" | "profile" | "password",
+  action: "reset" | "profile" | "password" | "signup" | "signin" | "confirmation",
 ) {
   if (error instanceof AccountAccessError) return error.message;
   const code =
@@ -77,8 +100,14 @@ export function accountErrorMessage(
     return "Could not request a reset link. Try again in a moment.";
   if (action === "profile")
     return "The profile change could not be confirmed. Reload your account to check the saved name before trying again.";
+  if (action === "confirmation")
+    return "Could not request a confirmation email. Try again in a moment.";
+  if (action === "signin")
+    return "Could not sign in. Check your email and password, confirm your email if needed, and try again.";
   if (code === "weak_password")
     return "This password does not meet the account requirements. Choose a stronger password.";
+  if (action === "signup")
+    return "Could not create the account. Try signing in or use a different password.";
   if (code === "same_password")
     return "Choose a different password from your current one.";
   return "The password change could not be confirmed. Try signing in with the new password, or request a fresh reset link.";

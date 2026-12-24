@@ -61,10 +61,16 @@ Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle
 
 ### Avant de créer de vrais comptes partagés
 
+Le parcours logiciel de confirmation/renvoi est préparé. Le projet FGM reste à
+créer après choix de l'organisation et approbation de tout coût ; aucune des bases
+existantes d'autres applications ne doit être réutilisée. Voir
+[REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) pour la procédure et la recette hébergée.
+
 - [ ] **Vincent — autorisation technique :** choisir explicitement un environnement dédié FGM et son budget ; aucune création ou dépense n'est autorisée par cette checklist seule.
 - [ ] **Technique — accès :** configurer et tester Auth/email/Storage sur cet environnement avec un acheteur, le fournisseur, une autre marque et un admin distincts ; rôles attribués par une procédure de confiance, contacts privés inaccessibles au public.
 - [ ] **Technique — migration et reprise :** appliquer les migrations dans l'ordre, vérifier sauvegarde/restauration dans un environnement isolé et conserver un plan de retour arrière. Ne pas modifier une production existante pour la présentation.
 - [ ] **Technique — livraison :** vérifier les URLs de confirmation/récupération, l'expiration des liens, les photos et les parcours mobile sur l'environnement retenu. Les tests HTTP/PostgreSQL isolés ne remplacent pas cette preuve hébergée.
+- [ ] **Technique — emails :** configurer un expéditeur SMTP pour les adresses du pilote ; vérifier confirmation, renvoi, récupération et réception réelle. Ne pas accorder un accès à l'organisation Supabase aux fournisseurs pour profiter du SMTP de test intégré.
 
 ### Avant toute vente réelle
 

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { usePortal } from "@/context/PortalContext";
+import { ConfirmationEmailForm, ConfirmationLinkNotice } from "@/components/EmailConfirmation";
+import { validateNewPassword } from "@/lib/account-access";
 import type {
   SupplierApplication,
   SupplierApplicationInput,
@@ -185,27 +187,33 @@ function CreateSupplierAccount() {
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [confirmationRequired, setConfirmationRequired] = useState(false);
   async function signup(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (password !== confirmation) {
-      setMessage("Passwords must match.");
+    try {
+      validateNewPassword(password, confirmation);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Check your password.");
       return;
     }
     setBusy(true);
     setMessage("");
     const result = await signUpWithPassword(email, password);
     if (result === "confirmation_required")
-      setMessage(
-        "Check your email to continue. If you already have an account, sign in.",
-      );
+      setConfirmationRequired(true);
     if (result !== "error") {
       setPassword("");
       setConfirmation("");
     }
     setBusy(false);
   }
+  if (confirmationRequired)
+    return <ConfirmationEmailForm destination="sell" initialEmail={email} initiallySent
+      onStartOver={() => { setConfirmationRequired(false); setEmail(""); }} />;
   return (
+    <>
+    <ConfirmationLinkNotice destination="sell" />
     <form className="portal-form" onSubmit={signup}>
       <h2>Create a supplier account</h2>
       <p>
@@ -218,6 +226,7 @@ function CreateSupplierAccount() {
           type="email"
           required
           autoComplete="email"
+          maxLength={254}
           value={email}
           disabled={busy}
           onChange={(event) => setEmail(event.target.value)}
@@ -229,6 +238,7 @@ function CreateSupplierAccount() {
           type="password"
           required
           minLength={12}
+          maxLength={128}
           autoComplete="new-password"
           value={password}
           disabled={busy}
@@ -241,13 +251,14 @@ function CreateSupplierAccount() {
           type="password"
           required
           minLength={12}
+          maxLength={128}
           autoComplete="new-password"
           value={confirmation}
           disabled={busy}
           onChange={(event) => setConfirmation(event.target.value)}
         />
       </label>
-      <p className="muted">Use at least 12 characters.</p>
+      <p className="muted">Use 12–128 characters.</p>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? "Creating account…" : "Create account"}
       </button>
@@ -258,6 +269,7 @@ function CreateSupplierAccount() {
       ) : null}
       <Link href="/portal">Already have an account? Sign in</Link>
     </form>
+    </>
   );
 }
 

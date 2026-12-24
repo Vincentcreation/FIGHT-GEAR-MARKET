@@ -17,8 +17,11 @@ import {
   RECOVERY_STORAGE_KEY,
   RECOVERY_WINDOW_MS,
   type AccountActionResult,
+  type SignupDestination,
 } from "@/lib/account-access";
 import {
+  createAccount,
+  resendAccountConfirmation,
   requestAccountReset,
   saveAccountDisplayName,
   updateAccountPassword,
@@ -87,6 +90,8 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   >("none");
   const recovery = useRef<{ userId: string; expiresAt: number } | null>(null);
   const accountWriting = useRef(false);
+  const authWriting = useRef(false);
+  const [confirmationLinkInvalid, setConfirmationLinkInvalid] = useState(false);
 
   const clearRecovery = useCallback(() => {
     recovery.current = null;
@@ -139,7 +144,7 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout>;
     let unsubscribe = () => {};
     const consumeIncomingHash = () => {
-      if (window.location.pathname !== PASSWORD_RESET_PATH) return;
+      if (![PASSWORD_RESET_PATH, "/account", "/sell", "/account/confirm-email"].includes(window.location.pathname)) return;
       const params = new URLSearchParams(window.location.hash.slice(1));
       if (
         params.has("access_token") ||
@@ -154,6 +159,13 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     const invalidRecovery =
       window.location.pathname === PASSWORD_RESET_PATH &&
       recoveryCallbackHasError(window.location.search, window.location.hash);
+    if (
+      ["/account", "/sell", "/account/confirm-email"].includes(window.location.pathname) &&
+      recoveryCallbackHasError(window.location.search, window.location.hash)
+    ) {
+      setConfirmationLinkInvalid(true);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
     const incomingRecovery =
       window.location.pathname === PASSWORD_RESET_PATH &&
       (new URLSearchParams(window.location.hash.slice(1)).has("access_token") ||
@@ -381,6 +393,8 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   }
 
   async function signInWithPassword(email: string, password: string) {
+    if (authWriting.current) return false;
+    authWriting.current = true;
     setError(null);
     clearRecovery();
     try {
@@ -389,12 +403,13 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
         password,
       });
       if (result.error) throw result.error;
+      setConfirmationLinkInvalid(false);
       return true;
-    } catch {
-      setError(
-        "Could not sign in. Check your email and password and try again.",
-      );
+    } catch (error) {
+      setError(accountErrorMessage(error, "signin"));
       return false;
+    } finally {
+      authWriting.current = false;
     }
   }
 
@@ -552,26 +567,46 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
   async function signUpWithPassword(
     email: string,
     password: string,
-    destination: "sell" | "account" = "sell",
+    destination: SignupDestination = "sell",
   ): Promise<"signed_in" | "confirmation_required" | "error"> {
+    if (authWriting.current) return "error";
+    authWriting.current = true;
     setError(null);
     try {
-      const { data, error } = await getBrowserSupabase().auth.signUp({
-        email: email.trim(),
+      const result = await createAccount(
+        getBrowserSupabase(),
+        email,
         password,
-        options: {
-          emailRedirectTo:
-            window.location.origin +
-            (destination === "account" ? "/account" : "/sell"),
-        },
-      });
-      if (error) throw error;
-      return data.session ? "signed_in" : "confirmation_required";
-    } catch {
-      setError(
-        "Could not create the account. Try signing in or use a different password.",
+        window.location.origin,
+        destination,
       );
+      setConfirmationLinkInvalid(false);
+      return result;
+    } catch (error) {
+      setError(accountErrorMessage(error, "signup"));
       return "error";
+    } finally {
+      authWriting.current = false;
+    }
+  }
+
+  async function resendConfirmation(
+    email: string,
+    destination: SignupDestination,
+  ): Promise<AccountActionResult> {
+    if (authWriting.current)
+      return { ok: false, message: "Wait for the current account request to finish." };
+    authWriting.current = true;
+    try {
+      await resendAccountConfirmation(
+        getBrowserSupabase(), email, window.location.origin, destination,
+      );
+      setConfirmationLinkInvalid(false);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: accountErrorMessage(error, "confirmation") };
+    } finally {
+      authWriting.current = false;
     }
   }
 
@@ -584,6 +619,8 @@ export function SupabasePortalProvider({ children }: { children: ReactNode }) {
     account,
     identity,
     recoveryStatus,
+    confirmationLinkInvalid,
+    resendConfirmation,
     requestPasswordReset,
     saveDisplayName,
     updateRecoveredPassword,

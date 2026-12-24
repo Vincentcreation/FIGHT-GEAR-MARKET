@@ -2,6 +2,38 @@
 
 Mis à jour le 24 décembre 2026. Ce document concerne uniquement Fight Gear Market.
 
+## Reprise active — comptes réels
+
+Demande de Vincent : poursuivre le chantier des vrais comptes. Reprise depuis
+`4994a546d55545ea2e36f0d88efa74fa1e36c487`, remote, arbre propre et PR #2 vérifiés
+avant les changements. PR ouverte, aucune fusion.
+
+Le code ajoute un parcours commun de confirmation/renvoi pour acheteurs et
+fournisseurs, une page accessible depuis la connexion, un délai de renvoi de
+60 secondes et un état explicite pour les liens expirés. Les callbacks restent
+traités par le SDK ; les descriptions d'erreur ne sont ni affichées ni conservées
+dans l'URL. Les mots de passe d'inscription ont une règle commune de 12–128
+caractères, avec confirmation côté acheteur aussi et validation avant l'appel Auth.
+Le renvoi ne crée pas de compte et n'attribue aucun droit.
+
+Local Node.js 22 : lint, TypeScript, **185 tests unitaires** et **421 contrôles
+PostgreSQL isolés** réussis. L'aperçu géré a confirmé l'accueil illustré et
+l'absence d'envoi email sur la nouvelle page en mode démo. La preuve compilée des
+parcours démo/connecté et inscriptions/renvoi à 375/1440 px doit être vérifiée
+sur le [head de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks).
+
+L'inventaire Supabase ne contient aucun projet FGM. Les trois projets visibles
+restent intacts. Organisation **Vincentcreation's Org**, plan **Pro**, proposée à
+Vincent dans une question en attente ; aucune réponse ni devis de création reçu
+à ce point. Aucun projet, compte réel, SMTP, changement DNS ou dépense activé.
+Le SMTP intégré ne suffit pas pour l'accueil de fournisseurs externes ; ne pas
+leur donner un accès à l'organisation Supabase pour contourner cette limite.
+
+Suite bornée : obtenir le choix d'organisation, chiffrer le projet dédié et faire
+approuver tout coût avant création. Suivre [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md),
+conserver la démo privée en mode local puis réaliser la recette Auth/email/Storage
+hébergée avec des utilisateurs distincts. Les tests fictifs ne la remplacent pas.
+
 ## Stabilisation de la démo — 24 décembre
 
 Reprise depuis `8ee25462b71925e6f8ccc396a7a1fa4fc15cc7d4`, remote et arbre

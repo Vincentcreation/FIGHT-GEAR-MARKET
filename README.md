@@ -638,6 +638,23 @@ same-origin `/account/update-password` destination. The success message is ident
 for known and unknown addresses. A 60-second resend delay is a UI convenience;
 configure actual Auth rate limits and abuse protection on the hosted project.
 
+Signup also offers confirmation-email resend, either inline after registration
+or at `/account/confirm-email?for=account` (buyer) and `?for=sell` (supplier).
+The provider uses `auth.resend` for an existing signup, never account creation or
+role assignment. A 60-second UI delay, generic success response, provider rate
+errors, safe expired-link notice and paths back to sign-in/new registration are
+covered. Buyer signup now confirms the password and uses the same 12–128 character
+validation as supplier signup and recovery, including at the SDK boundary.
+The SDK consumes incoming signup fragments; the app does not exchange tokens.
+
+See [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) for the dedicated-project activation and
+hosted acceptance checks. No FGM project currently exists in the connected
+organization. Organization choice and any added cost need resolution before
+creation. The current private review remains in demo mode. Configure an appropriate
+SMTP service before external supplier registration: Supabase's default test sender
+only delivers to project-team addresses; never grant suppliers project access as
+an email-delivery workaround.
+
 The password form follows a `PASSWORD_RECOVERY` event from the SDK. A user-bound,
 30-minute sessionStorage marker resumes this tab's form after reload; it contains
 no credentials and is only a UI state, not an authorization boundary. New callback

@@ -2,7 +2,26 @@
 
 Mission du 22 décembre 2026 : une démo professionnelle à présenter aux premiers fournisseurs. Le pilote commercial et les services réels restent une étape distincte.
 
-## Priorité actuelle — revue du produit avant le domaine
+## Priorité actuelle — vrais comptes sur environnement dédié
+
+Vincent autorise la suite des comptes réels. La préparation complète le parcours
+d'inscription/confirmation pour les acheteurs et fournisseurs : renvoi d'email,
+lien expiré, retour vers la connexion, confirmation du mot de passe et validation
+12–128 caractères commune au formulaire et à l'appel SDK. Les rôles restent
+attribués en base, après revue pour les fournisseurs.
+
+Validation locale : lint, TypeScript, **185 tests unitaires uniques** et **421
+contrôles PostgreSQL isolés**. Les nouveaux cas navigateur à 375/1440 px doivent
+passer dans les deux jobs du [head PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks).
+
+Aucun projet Supabase FGM n'a été trouvé ; le choix de l'organisation est en
+attente. Le plan visible est Pro et tout coût supplémentaire doit être chiffré
+puis approuvé. [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) fixe l'activation et la
+recette hébergée : ne pas utiliser les bases d'autres applications ni convertir
+la démo privée existante en environnement connecté. Cette passe ne raccorde
+pas le domaine et ne change pas la production.
+
+## Revue du produit avant le domaine — étape précédente
 
 ### Stabilisation du 24 décembre — périmètre fermé
 

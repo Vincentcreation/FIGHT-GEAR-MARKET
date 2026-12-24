@@ -1396,6 +1396,9 @@ try {
     .getByLabel("Password", { exact: true })
     .fill("test-only-password");
   await buyerPage
+    .getByLabel("Confirm password", { exact: true })
+    .fill("test-only-password");
+  await buyerPage
     .getByRole("button", { name: "Create buyer account", exact: true })
     .click();
   await buyerPage
