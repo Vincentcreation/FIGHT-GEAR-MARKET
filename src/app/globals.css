@@ -100,6 +100,16 @@ select {
   font-size: 0.8125rem;
 }
 
+.storage-notice {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--ivory);
+  color: var(--charcoal);
+  border-bottom: 2px solid var(--brick);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
 .demo-banner__mark {
   flex: none;
   padding: 0.2rem 0.45rem;

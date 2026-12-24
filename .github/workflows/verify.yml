@@ -38,6 +38,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run verify:marketplace-storage
       - run: npm run verify:catalog-import
       - run: npm run verify:delivery
       - run: npm run verify:support

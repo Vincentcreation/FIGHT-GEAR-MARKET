@@ -24,6 +24,7 @@ import {
 import type { Variant } from "@/lib/types";
 import { DEMO_BUYER } from "@/lib/delivery";
 import { normalizeProductDetails } from "@/lib/product-details";
+import { BROWSER_STORAGE_WARNING, writeBrowserJson } from "@/lib/marketplace-storage";
 import {
   changeListingVisibility,
   isListingLive,
@@ -132,6 +133,10 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const contentWorkspace = useRef(false);
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const persist = useCallback((key: string, value: unknown) => {
+    if (!writeBrowserJson(key, value)) setStorageWarning(BROWSER_STORAGE_WARNING);
+  }, []);
   const latestListings = useRef<PortalListing[]>([]);
   const importInProgress = useRef(false);
   const ownerSession = useRef(0);
@@ -194,28 +199,23 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (identity)
-      window.localStorage.setItem(SESSION_KEY, JSON.stringify(identity.id));
-    else window.localStorage.removeItem(SESSION_KEY);
-  }, [identity, hydrated]);
+    persist(SESSION_KEY, identity?.id);
+  }, [identity, hydrated, persist]);
 
   useEffect(() => {
     if (!hydrated) return;
     if (contentWorkspace.current)
-      window.localStorage.setItem(
+      persist(
         WORKSPACE_KEY,
-        JSON.stringify({ listings, changes: latestChanges.current }),
+        { listings, changes: latestChanges.current },
       );
-    else window.localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
-  }, [listings, hydrated]);
+    else persist(LISTINGS_KEY, listings);
+  }, [listings, hydrated, persist]);
 
   useEffect(() => {
     if (hydrated)
-      window.localStorage.setItem(
-        APPLICATIONS_KEY,
-        JSON.stringify(applications),
-      );
-  }, [applications, hydrated]);
+      persist(APPLICATIONS_KEY, applications);
+  }, [applications, hydrated, persist]);
 
   const signIn = useCallback((accountId: string) => {
     ownerSession.current += 1;
@@ -726,6 +726,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
 
   const value: PortalContextValue = {
     mode: "demo",
+    storageWarning,
     signedIn: identity !== null,
     identity: identity
       ? { ...identity, displayName: profileNames[identity.id] ?? "" }

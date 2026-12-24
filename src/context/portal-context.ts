@@ -30,6 +30,7 @@ export type PortalContextValue = {
   hydrated: boolean;
   signedIn: boolean;
   error: string | null;
+  storageWarning?: string | null;
   account: PortalAccount | null;
   identity: PortalIdentity | null;
   recoveryStatus: "none" | "ready" | "invalid" | "complete";

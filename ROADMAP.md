@@ -4,6 +4,27 @@ Mission du 22 décembre 2026 : une démo professionnelle à présenter aux premi
 
 ## Priorité actuelle — revue du produit avant le domaine
 
+### Stabilisation du 24 décembre — périmètre fermé
+
+La passe autorisée après la revue du site conserve l'accueil illustré. Elle traite
+deux causes de plantage et leur retour utilisateur, sans nouveau module :
+
+| Défaut | Correction | Preuve demandée |
+| --- | --- | --- |
+| Panier/historique enregistrés de forme invalide | Validation du JSON, conservation des lignes valides et des montants historiques, normalisation des doublons et message de récupération | Huit tests unitaires supplémentaires ; cas navigateur JSON invalide/mixte et rechargement |
+| Sauvegarde navigateur pleine ou bloquée | Effets automatiques protégés, avertissement persistant et checkout simulé bloqué après échec de persistance | Cas navigateur client/fournisseur/admin à 375/1440 px, sans erreur JavaScript |
+
+Validation locale : lint, TypeScript, **180 tests uniques** et **421 contrôles
+PostgreSQL isolés** réussis. Les builds et parcours complets démo/connecté sont
+à vérifier sur le [head de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks),
+avec les captures `storage-quota-*` et `storage-blocked-*` dans les artefacts CI.
+Ces tests ne prouvent pas les services Auth/email/Storage hébergés ni un paiement.
+
+Le bloc suivant reste celui des comptes partagés et de la persistance réelle,
+à préparer sur un environnement dédié explicitement autorisé, avec un fournisseur
+et un petit catalogue confirmés. Ne pas prolonger cette passe par des retouches
+facultatives ni raccorder le domaine pour masquer les limites de la démo.
+
 Vincent souhaite finaliser l'expérience avant d'utiliser son nom de domaine réservé. La passe `a6d411b9` corrige les défauts observés, sans ajouter de module ni activer de service :
 
 | Écran | Correction livrée | Validation |

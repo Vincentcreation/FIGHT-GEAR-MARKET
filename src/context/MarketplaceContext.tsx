@@ -14,6 +14,12 @@ import { getProductById } from "@/data/catalog";
 import { usePortal } from "@/context/PortalContext";
 import { calcCommission, roundMoney } from "@/lib/money";
 import {
+  BROWSER_STORAGE_WARNING,
+  restoreCart,
+  restoreOrders,
+  writeBrowserJson,
+} from "@/lib/marketplace-storage";
+import {
   COMMISSION_RATES,
   DEFAULT_COMMISSION_RATE,
   type CartItem,
@@ -35,6 +41,8 @@ type MarketplaceContextValue = {
   commissionRate: number;
   orders: SimulatedOrder[];
   hydrated: boolean;
+  storageWarning: string | null;
+  storageRecovered: boolean;
   itemCount: number;
   brandGroups: Array<{
     brandId: string;
@@ -98,6 +106,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   );
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [storageRecovered, setStorageRecovered] = useState(false);
+  const persist = useCallback((key: string, value: unknown) => {
+    if (!writeBrowserJson(key, value)) setStorageWarning(BROWSER_STORAGE_WARNING);
+  }, []);
 
   const resolveProduct = useCallback(
     (productId: string): Product | undefined =>
@@ -115,33 +128,38 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const savedCart = readJson<CartItem[]>(cartKey, []);
+    try {
+      const savedCart = restoreCart(window.localStorage.getItem(cartKey));
+      const savedOrders = restoreOrders(window.localStorage.getItem(ordersKey));
+      storeCart(savedCart.value);
+      setOrders(savedOrders.value);
+      setStorageRecovered(savedCart.recovered || savedOrders.recovered);
+    } catch {
+      setStorageWarning(BROWSER_STORAGE_WARNING);
+    }
     const savedRate = readJson<number>(rateKey, DEFAULT_COMMISSION_RATE);
-    const savedOrders = readJson<SimulatedOrder[]>(ordersKey, []);
-    storeCart(savedCart);
     setCommissionRateState(
       COMMISSION_RATES.includes(savedRate as (typeof COMMISSION_RATES)[number])
         ? savedRate
         : DEFAULT_COMMISSION_RATE,
     );
-    setOrders(savedOrders);
     setHydrated(true);
   }, [cartKey, rateKey, ordersKey, storeCart]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(cartKey, JSON.stringify(cart));
-  }, [cart, hydrated, cartKey]);
+    persist(cartKey, cart);
+  }, [cart, hydrated, cartKey, persist]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(rateKey, JSON.stringify(commissionRate));
-  }, [commissionRate, hydrated, rateKey]);
+    persist(rateKey, commissionRate);
+  }, [commissionRate, hydrated, rateKey, persist]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(ordersKey, JSON.stringify(orders));
-  }, [orders, hydrated, ordersKey]);
+    persist(ordersKey, orders);
+  }, [orders, hydrated, ordersKey, persist]);
 
   const setCommissionRate = useCallback((rate: number) => {
     if (!COMMISSION_RATES.includes(rate as (typeof COMMISSION_RATES)[number]))
@@ -289,7 +307,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }) => {
       const group = brandGroups.find((entry) => entry.brandId === brandId);
       const brand = marketplaceBrands.find((entry) => entry.id === brandId);
-      if (!group || !brand || group.items.length === 0) return null;
+      if (storageWarning || !group || !brand || group.items.length === 0) return null;
       if (
         group.items.some(
           (item) =>
@@ -340,7 +358,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       clearBrandFromCart(brandId);
       return order;
     },
-    [brandGroups, clearBrandFromCart, commissionRate, marketplaceBrands],
+    [brandGroups, clearBrandFromCart, commissionRate, marketplaceBrands, storageWarning],
   );
 
   const getOrder = useCallback(
@@ -358,6 +376,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     commissionRate,
     orders,
     hydrated: hydrated && catalogHydrated,
+    storageWarning,
+    storageRecovered,
     itemCount,
     brandGroups,
     cartSubtotalUsd,

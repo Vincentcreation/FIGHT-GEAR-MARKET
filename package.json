@@ -12,6 +12,8 @@
     "verify:logo-fallback": "node scripts/verify-logo-fallback.mjs",
     "verify:storefront": "node scripts/verify-storefront.mjs",
     "verify:pilot-demo": "node scripts/verify-pilot-demo.mjs",
+    "verify:marketplace-storage": "node --import tsx --test scripts/marketplace-storage.test.ts",
+    "verify:browser-storage": "node scripts/verify-browser-storage.mjs",
     "verify:production": "node scripts/verify-production.mjs",
     "verify:catalog-import": "node --import tsx --test scripts/catalog-import.test.ts",
     "verify:delivery": "node --import tsx --test scripts/delivery.test.ts",

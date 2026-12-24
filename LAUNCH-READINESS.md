@@ -18,6 +18,12 @@ Le nom de domaine est réservé selon Vincent. Il reste distinct de l'hébergeme
 
 Les retouches de cette passe portent sur la visibilité du prix, le retour du panier vers les produits, l'accès plus rapide au catalogue fournisseur et les corrections à traiter dans le tableau de bord. Les polices sont désormais embarquées pour rendre les builds reproductibles. La grille complète ci-dessous reste nécessaire avant les comptes fournisseurs et ventes réels : les commandes, frais et marques de démonstration n'en constituent pas la preuve.
 
+La stabilisation du 24 décembre ajoute la récupération des paniers/historiques
+locaux abîmés et un avertissement quand le navigateur ne sauvegarde plus. Les
+lignes valides et montants historiques sont conservés ; un échec de persistance
+bloque le checkout simulé. Ces protections ne remplacent pas les comptes partagés,
+les sauvegardes serveur ou la réservation du stock requis à l'étape 3.
+
 ## Checklist précise — premier fournisseur réel
 
 Les cases ci-dessous représentent des preuves à obtenir. Aucune marque réelle, autorisation, entente ou activation n'est présumée acquise.

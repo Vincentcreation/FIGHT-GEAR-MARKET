@@ -17,6 +17,7 @@ export function CartView() {
     unavailableCart,
     cartSubtotalUsd,
     hydrated,
+    storageWarning,
     updateQuantity,
     removeFromCart,
     placeOrderForBrand,
@@ -234,7 +235,7 @@ export function CartView() {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={group.items.some(
+                  disabled={!!storageWarning || group.items.some(
                     (item) => item.quantity > item.stock || item.stock === 0,
                   )}
                   onClick={() => checkoutBrand(group.brandId)}

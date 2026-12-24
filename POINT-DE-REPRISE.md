@@ -1,6 +1,46 @@
 # FGM — point de reprise
 
-Mis à jour le 22 décembre 2026. Ce document concerne uniquement Fight Gear Market.
+Mis à jour le 24 décembre 2026. Ce document concerne uniquement Fight Gear Market.
+
+## Stabilisation de la démo — 24 décembre
+
+Reprise depuis `8ee25462b71925e6f8ccc396a7a1fa4fc15cc7d4`, remote et arbre
+propre vérifiés, PR #2 ouverte et non fusionnée. L'accueil, le combattant, les
+images de produits, les polices et l'identité visuelle sont conservés.
+
+Défauts traités :
+
+1. `MarketplaceProvider` acceptait sans validation les valeurs JSON enregistrées.
+   Un panier `null`/objet ou un historique malformé pouvait faire planter la
+   navigation. La récupération valide la structure et les quantités, garde les
+   lignes utilisables et les montants figés des commandes, réunit les doublons
+   de variantes dans la limite autorisée et affiche un message explicite.
+2. Les effets de sauvegarde du panier/historique/session/catalogue/candidatures
+   pouvaient propager une exception de stockage à React. Ils signalent désormais
+   le problème sans faire tomber la page. Le checkout simulé se bloque quand
+   la persistance du panier/historique a échoué ; les données encore en mémoire
+   ne sont pas présentées comme un stockage durable.
+
+Validation locale sous Node.js 22 : lint, TypeScript, 180 tests unitaires uniques
+et 421 contrôles PostgreSQL isolés réussis. Huit tests unitaires et la suite
+`verify:browser-storage` ont été ajoutés. Celle-ci couvre JSON de mauvaise forme,
+lignes/historiques mixtes, rechargement, montants historiques, quota et accès
+bloqué, puis navigation fournisseur/admin et accueil illustré à 375/1440 px.
+
+Preuve finale compilée : les deux jobs du [head de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks).
+La suite complète conserve les parcours de candidature, import, publication,
+isolation entre marques, devis, support et gestion. Les captures supplémentaires
+sont dans les artefacts CI `fgm-review-demo`. Aucun test navigateur autonome ni
+second serveur n'est lancé sur l'hôte Work géré ; l'inspection interactive dépend
+de la disponibilité de l'outil navigateur.
+
+Limites conservées : données de démo locales à un navigateur, récupération limitée
+au panier et aux confirmations simulées, changements potentiellement volatils en
+cas de stockage bloqué/plein. Après correction des droits/espace de stockage,
+recharger avant de continuer. Les vrais comptes, sauvegardes partagées,
+réservations de stock et paiements ne sont pas activés par cette passe. Prochaine
+étape : comptes et persistance sur environnement dédié autorisé, selon
+`LAUNCH-READINESS.md`, avant un premier pilote commercial limité.
 
 ## Revue produit avant raccordement du domaine
 

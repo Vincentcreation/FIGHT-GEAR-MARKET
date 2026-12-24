@@ -34,6 +34,7 @@ npm run verify:supplier-database
 - Verify the customer, applicant/supplier, foreign supplier and admin journeys. Keep error/empty/loading states, keyboard access, clear prices and usable mobile touch targets.
 - In managed Work Mode, use one `sites-preview` daemon and its exact returned URL for interactive QA. Do not start a second app server or standalone Playwright on that host. CI uses `npm run verify:production`; ordinary local environments without a managed preview can use that runner on a previously built app.
 - Fonts are bundled in `src/app/fonts` through `next/font/local`, with their SIL licenses. Preserve this deterministic build path; do not reintroduce a build-time Google Fonts download or disable TLS validation. The earlier Google Fonts preview limitation is resolved by these local assets.
+- Browser cart/order JSON is untrusted. Preserve valid saved rows and historical order snapshots during recovery; keep the recovery notice and the full/blocked-storage warning. Automatic demo saves must not throw through React effects, and simulated checkout stays disabled after a detected marketplace persistence failure. Run `verify:marketplace-storage`; the demo production suite also runs `verify:browser-storage` in disposable contexts at 375/1440 px.
 - Keep temporary screenshots/artifacts out of Git. Record validation evidence and remaining real-service limits; do not call simulated tests production verification of hosted Auth/Storage/payments.
 
 ## Completion and continuity

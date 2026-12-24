@@ -40,6 +40,8 @@ npm run verify:branding       # logo + theme colors at 375px and 1440px
 npm run verify:logo-fallback  # simulates logo load failure; text-only home link
 npm run verify:storefront     # search, sort, disciplines, gi order and responsive pages
 npm run verify:pilot-demo     # mobile filters, keyboard access, cart clarity and workspace priorities
+npm run verify:marketplace-storage # untrusted saved cart/order recovery and frozen snapshots
+npm run verify:browser-storage # compiled demo: corrupt/full/blocked storage and role navigation
 npm run verify:catalog-import # CSV parsing, validation, limits and stable import identities
 npm run verify:supplier-import # demo import UI, private drafts and duplicate prevention
 npm run verify:delivery       # quote validation and demo fulfilment transitions
@@ -105,6 +107,19 @@ not claim that unconfirmed shipping, return or legal policies are already active
 See [LAUNCH-READINESS.md](./LAUNCH-READINESS.md) for the remaining launch decisions.
 
 A persistent **DEMO** banner marks the UI as non-production.
+
+Saved carts and simulated order history are checked before use. If browser data
+is damaged, usable rows are retained and a recovery notice explains the change;
+duplicate cart variants are combined within the allowed quantity limit. Saved
+orders keep their historical prices and amounts rather than adopting catalog
+prices. This recovery does not reserve stock or repair supplier workspace data.
+
+If automatic browser saves fail because storage is full or blocked, the store
+and demo workspaces show a persistent warning instead of crashing. Changes may
+remain only in memory; allow storage/free space, then reload before continuing.
+Simulated checkout is disabled after a detected marketplace persistence failure.
+This is a demo safeguard, not durable shared order storage. The browser regression
+suite uses disposable profiles and never clears a person's existing saved data.
 
 ## Purchase test scenario
 
