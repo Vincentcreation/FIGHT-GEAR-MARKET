@@ -28,6 +28,14 @@ lignes/historiques mixtes, rechargement, montants historiques, quota et accès
 bloqué, puis navigation fournisseur/admin et accueil illustré à 375/1440 px.
 
 Preuve finale compilée : les deux jobs du [head de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks).
+La référence applicative est `95df28117ed305122dc47e2c91e68d7eca0f1687`.
+Le [premier run](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/51598779670)
+a réussi toutes les suites, dont `BROWSER STORAGE PASSED` et
+`PRODUCTION VERIFICATION PASSED (demo)`, et a chargé les 16 captures. Le job démo
+a néanmoins été annulé au nettoyage final à la limite globale de 20 minutes,
+après environ 16 minutes d'installation de dépendances Chromium ; le job connecté
+était réussi. Le plafond est porté à 30 minutes et les artefacts peuvent être
+remplacés lors d'une reprise. Ce checkpoint ne modifie pas le code applicatif.
 La suite complète conserve les parcours de candidature, import, publication,
 isolation entre marques, devis, support et gestion. Les captures supplémentaires
 sont dans les artefacts CI `fgm-review-demo`. Aucun test navigateur autonome ni

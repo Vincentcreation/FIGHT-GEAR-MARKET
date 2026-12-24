@@ -18,6 +18,9 @@ Validation locale : lint, TypeScript, **180 tests uniques** et **421 contrôles
 PostgreSQL isolés** réussis. Les builds et parcours complets démo/connecté sont
 à vérifier sur le [head de la PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks),
 avec les captures `storage-quota-*` et `storage-blocked-*` dans les artefacts CI.
+Le premier run a passé toutes les suites mais atteint sa limite de 20 minutes
+au nettoyage, après une installation Chromium particulièrement lente. Le workflow
+dispose désormais de 30 minutes et permet le remplacement des artefacts en reprise.
 Ces tests ne prouvent pas les services Auth/email/Storage hébergés ni un paiement.
 
 Le bloc suivant reste celui des comptes partagés et de la persistance réelle,
