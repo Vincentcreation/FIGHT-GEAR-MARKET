@@ -14,12 +14,18 @@ Validation locale : lint, TypeScript, **185 tests unitaires uniques** et **421
 contrôles PostgreSQL isolés**. Les nouveaux cas navigateur à 375/1440 px doivent
 passer dans les deux jobs du [head PR #2](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/pull/2/checks).
 
-Aucun projet Supabase FGM n'a été trouvé ; le choix de l'organisation est en
-attente. Le plan visible est Pro et tout coût supplémentaire doit être chiffré
-puis approuvé. [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) fixe l'activation et la
-recette hébergée : ne pas utiliser les bases d'autres applications ni convertir
-la démo privée existante en environnement connecté. Cette passe ne raccorde
-pas le domaine et ne change pas la production.
+Le projet **Fight Gear Market — Pilot** est créé dans **Vincentcreation's Org**,
+Canada, référence `cemfxuyzvgxewbnuldqn`, devis de 10 USD/mois supplémentaires.
+Neuf migrations existantes appliquées et historique aligné ; huit tables RLS,
+21 politiques, photos privées. Les lectures REST réelles du catalogue passent,
+les six tables privées refusent l'anonyme, et les diagnostics complets ne signalent
+aucun warning/critical. Aucun utilisateur Auth ni email créé par ces contrôles.
+
+**Prochaine étape :** raccorder une préproduction distincte, configurer les URLs
+Auth et le SMTP puis créer le premier admin via une identité Auth confirmée.
+[REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) conserve le projet à réutiliser et la recette
+avec des utilisateurs distincts. Les autres applications et la démo privée
+restent intactes ; aucun domaine, paiement ou production modifié.
 
 ## Revue du produit avant le domaine — étape précédente
 

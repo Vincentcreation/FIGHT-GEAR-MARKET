@@ -2,7 +2,41 @@
 
 Mis à jour le 24 décembre 2026. Ce document concerne uniquement Fight Gear Market.
 
-## Reprise active — comptes réels
+## Projet Supabase pilote créé — 24 décembre
+
+À la demande de Vincent, création de **Fight Gear Market — Pilot** dans
+**Vincentcreation's Org**, Canada `ca-central-1`, référence
+`cemfxuyzvgxewbnuldqn`, état `ACTIVE_HEALTHY`. Devis annoncé par l'outil :
+**10 USD/mois supplémentaires**. [Ouvrir le projet](https://supabase.com/dashboard/project/cemfxuyzvgxewbnuldqn).
+Réutiliser ce projet, sans duplication ni modification des autres applications.
+
+Les neuf migrations existantes sont appliquées. Leur historique a été aligné sur
+les versions Git après vérification des neuf noms et sources enregistrées ; aucun
+SQL métier n'a été modifié ni rejoué. Huit tables ont RLS, avec 21 politiques ;
+le bucket photos est privé, WebP, 2 MiB. Trois marques sont fictives ; aucun compte
+Auth/marketplace, produit, candidature ou objet Storage n'a été créé.
+
+Contrôle réel du SDK sous Node.js 22.24.0 : trois marques lisibles, catalogue vide,
+six tables privées refusées aux visiteurs (`42501`). La confirmation email reste
+requise. Les navigateurs ne peuvent écrire leurs rôles ; l'approbation fournisseur
+n'est pas exécutable anonymement. Diagnostics sécurité/performance/santé complets,
+sans warning/critical. Aucun email réel ni écriture métier dans ces vérifications.
+
+Source applicative inchangée : `3ef17e9ec77c033ff345a989431460a4dbcbaef2` ;
+[CI applicative réussie](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/51625581958),
+185 tests unitaires, 421 contrôles PostgreSQL, parcours compilés des deux modes.
+La PR #2 reste ouverte et non fusionnée. La présente passe met à jour la continuité,
+pas le code applicatif, les dépendances ou les migrations.
+
+**Suite bornée :** raccorder une préproduction distincte, configurer les URLs Auth
+et le SMTP, puis créer/confirmer le premier admin via Auth et attribuer son UUID
+vérifié par la procédure de confiance. Tester ensuite acheteur, fournisseur A/B,
+admin, emails, photos et reprise avec de vrais accès. Les lectures anonymes et la
+CI ne valident pas ces parcours. Voir [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md).
+La démo privée reste en mode local ; aucun domaine, DNS, paiement ou production
+modifié, aucun service supplémentaire activé.
+
+## Préparation des comptes — étape précédente
 
 Demande de Vincent : poursuivre le chantier des vrais comptes. Reprise depuis
 `4994a546d55545ea2e36f0d88efa74fa1e36c487`, remote, arbre propre et PR #2 vérifiés

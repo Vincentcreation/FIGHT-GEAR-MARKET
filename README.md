@@ -648,9 +648,16 @@ validation as supplier signup and recovery, including at the SDK boundary.
 The SDK consumes incoming signup fragments; the app does not exchange tokens.
 
 See [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) for the dedicated-project activation and
-hosted acceptance checks. No FGM project currently exists in the connected
-organization. Organization choice and any added cost need resolution before
-creation. The current private review remains in demo mode. Configure an appropriate
+hosted acceptance checks. The dedicated `Fight Gear Market — Pilot` project now
+exists in `Vincentcreation's Org`, Canada (`cemfxuyzvgxewbnuldqn`), with a quoted
+additional cost of USD 10/month. Its nine existing migrations are applied and
+history versions match Git; eight tables have RLS. A real Node.js 22 SDK check
+reads the public seed brands/catalog and confirms anonymous denial on all six
+private tables. Auth requires email confirmation; no real users or emails were
+created. This bootstrap does not validate real-user journeys or Storage uploads.
+The current private review remains in demo mode. Configure a separate staging app
+with this project's publishable configuration and the exact Auth redirects, then
+onboard the first verified administrator. Configure an appropriate
 SMTP service before external supplier registration: Supabase's default test sender
 only delivers to project-team addresses; never grant suppliers project access as
 an email-delivery workaround.

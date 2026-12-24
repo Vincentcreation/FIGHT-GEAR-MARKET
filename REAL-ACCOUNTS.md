@@ -1,8 +1,10 @@
 # FGM — préparation des vrais comptes
 
-État au 24 décembre 2026 : code préparé sur la PR #2, services hébergés non
-activés. La démo privée existante reste en mode `demo`. Ce document ne vaut pas
-autorisation de dépense, de fusion ni de mise en production.
+État au 24 décembre 2026 : le projet Supabase dédié est créé et ses neuf
+migrations existantes sont appliquées. Les premiers contrôles hébergés sont
+réussis. Le site de revue privé reste en mode `demo` ; aucun utilisateur Auth,
+email réel, paiement ou lancement commercial n'a été créé par cette passe.
+Ce document ne vaut pas autorisation de dépense supplémentaire ni de fusion.
 
 ## Parcours préparé
 
@@ -24,27 +26,62 @@ autorisation de dépense, de fusion ni de mise en production.
 - Les sessions et liens entrants restent gérés par le SDK Supabase existant.
   Aucune clé privilégiée, attribution de rôle par métadonnées ni nouvelle migration.
 
-## Décisions encore nécessaires
+## Projet dédié créé — à réutiliser
 
-L'inventaire connecté ne contient aucun projet FGM. Les trois projets visibles
-appartiennent à d'autres applications et doivent rester intacts. La seule
-organisation visible, **Vincentcreation's Org**, est sur le plan **Pro**.
+| Élément | Valeur vérifiée |
+| --- | --- |
+| Nom | Fight Gear Market — Pilot |
+| Organisation | Vincentcreation's Org — plan Pro |
+| Référence | `cemfxuyzvgxewbnuldqn` |
+| Région | Canada — `ca-central-1` |
+| État | `ACTIVE_HEALTHY` |
+| Tableau de bord | [Ouvrir le projet](https://supabase.com/dashboard/project/cemfxuyzvgxewbnuldqn) |
+| API | `https://cemfxuyzvgxewbnuldqn.supabase.co` |
+| Devis de création annoncé | 10 USD/mois supplémentaires |
+| Source applicative | `3ef17e9ec77c033ff345a989431460a4dbcbaef2` |
 
-1. Vincent choisit l'organisation ou maintient la préparation locale. La question
-   est posée ; aucune réponse n'a encore été reçue lors de cette préparation.
-2. Après ce choix, demander le devis de création d'un projet **FGM pilot** dédié.
-   Faire approuver le montant et sa périodicité s'ils sont non nuls avant création.
-   Le coût n'a pas encore été demandé et aucun crédit gratuit n'est présumé.
-3. Retenir une URL de préproduction séparée de la démo existante et un expéditeur
-   email utilisable. Ne pas raccorder le domaine Namecheap ni modifier ses DNS
-   dans cette passe sans le périmètre correspondant.
+Les autres projets Supabase sont restés intacts. **Ne pas créer un second projet
+FGM.** Le devis concerne ce projet ; aucun SMTP, abonnement, option ou changement
+de plan supplémentaire n'a été activé.
+
+Contrôles réalisés sur le projet hébergé :
+
+- Neuf migrations appliquées depuis les fichiers existants, sans modifier leur
+  SQL. L'outil leur attribuait des dates d'application : les neuf versions de
+  suivi ont été alignées sur leurs timestamps Git, après contrôle des noms,
+  unicité, nombres de statements et longueurs des sources. Le schéma n'a pas été
+  rejoué pour cette correction de suivi.
+- Huit tables publiques avec RLS et 21 politiques ; zéro utilisateur Auth,
+  compte marketplace, candidature, produit ou objet Storage.
+- Trois marques fictives provenant des migrations de démonstration. Elles ne
+  constituent pas des fournisseurs réellement engagés.
+- Bucket `fgm-product-photos` privé, limité à WebP et 2 MiB par fichier.
+- Aucun droit anonyme de lecture sur les six tables privées ; aucun droit client
+  d'insérer/modifier les rôles dans `marketplace_accounts`. La RPC d'approbation
+  fournisseur refuse l'exécution anonyme ; aucune fonction `SECURITY DEFINER`
+  n'est exposée dans `public`.
+- SDK Supabase réel sous Node.js 22.24.0, avec la clé publishable : lecture des
+  trois marques et du catalogue vide réussie ; les six lectures privées sont
+  refusées par l'API avec `42501`. L'endpoint Auth répond et exige la confirmation
+  email. Aucun appel d'inscription, email ou écriture métier pendant ce contrôle.
+- `get_issues` : contrôles sécurité, performance et santé complets, sans problème
+  de niveau warning/critical. L'information initiale sur l'allocation fixe des
+  connexions Auth reste un réglage à revoir en cas de montée en charge.
+
+## Raccordement restant
+
+Retenir une URL de préproduction séparée de la démo existante et un expéditeur
+email utilisable. Le premier administrateur doit créer/confirmer son identité Auth
+et choisir son propre mot de passe avant toute attribution de rôle.
+Les vraies sessions, la réception des emails et les fichiers Storage restent
+à tester avec des identités distinctes. Le domaine Namecheap reste inchangé.
 
 ## Activation sur l'environnement dédié
 
-1. Vérifier à nouveau l'organisation, le projet, la région et le budget autorisés.
-   Appliquer les neuf migrations existantes dans leur ordre de nom, puis vérifier
-   tables, fonctions, RLS, règles Storage et diagnostics de sécurité. Conserver
-   les limites et la confidentialité déjà testées, sans droits supplémentaires.
+1. Réutiliser le projet dédié ci-dessus et vérifier son état. Les neuf migrations
+   sont déjà appliquées et alignées ; comparer l'historique au dépôt avant toute
+   nouvelle intervention. Ne pas les rejouer ni élargir leurs droits. Conserver
+   les contrôles du schéma, des fonctions, de RLS et de Storage.
 2. Construire la préproduction avec `NEXT_PUBLIC_FGM_DATA_MODE=supabase`, son URL
    Supabase et sa clé **publishable**. Ces variables publiques sont intégrées au
    build. Aucune clé `service_role` ni aucun secret SMTP dans le navigateur, Git,
@@ -92,10 +129,13 @@ résultat et la date de chaque essai, sans mot de passe ni jeton.
 
 ## Preuves disponibles et limites
 
-Les tests locaux utilisent des comptes fictifs, des réponses HTTP Auth simulées
-et PostgreSQL/PGlite isolé. La CI compile les modes démo et connecté et exécute
-les parcours navigateur complets. Ces preuves ne valident ni une vraie boîte
-mail, ni un projet Supabase hébergé, ni une restauration de ce projet.
+Les tests locaux et CI utilisent des comptes fictifs, des réponses HTTP Auth
+simulées et PostgreSQL/PGlite isolé. La [CI applicative validée](https://github.com/Vincentcreation/FIGHT-GEAR-MARKET/actions/runs/51625581958)
+compile les deux modes et vérifie 185 tests unitaires, 421 contrôles PostgreSQL
+et les parcours navigateur à 375/1440 px. Les contrôles hébergés ci-dessus
+complètent cette preuve pour le schéma et les lectures anonymes seulement.
+Ils ne valident pas une boîte mail, les parcours de vrais utilisateurs,
+les uploads Storage ou la restauration de ce projet.
 
 L'historique des commandes rapides demeure local au navigateur. Les demandes de
 devis partagées sont préparées en simulation. Les comptes réels ne rendent pas
