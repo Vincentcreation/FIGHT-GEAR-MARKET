@@ -1,6 +1,42 @@
 # FGM — point de reprise
 
-Mis à jour le 24 décembre 2026. Ce document concerne uniquement Fight Gear Market.
+Mis à jour le 25 décembre 2026. Ce document concerne uniquement Fight Gear Market.
+
+## Préproduction connectée publiée — 25 décembre
+
+Reprise de la PR #2 à `97328ce6b2408dbe768de8a9e2077ddbede50af5`, remote et arbre
+propre vérifiés. Le projet Supabase `cemfxuyzvgxewbnuldqn` est sain ; aucune branche
+de développement supplémentaire n'existe. Les neuf migrations restent appliquées
+et les diagnostics complets n'indiquent aucun warning/critical.
+
+Nouvelle préproduction owner-private :
+[Fight Gear Market — Pilot](https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site).
+Site `appgprj_6b2e947e4ac48191812dc0c13510338a`, version 1, source Sites
+`607131980773282edbda895eb3fbee5c37ffca00`, déploiement
+`appgdep_6b2e9648058081918c7fa87e7dcba16e` réussi, environnement révision 1.
+Raccordement au projet Supabase existant avec les seules variables publiques.
+L'ancien Site de démo reste à sa version 5 et conserve ses données locales.
+
+Le wrapper de déploiement réutilise l'adaptateur Sites/Vinext déjà validé ; aucun
+changement de dépendances dans le dépôt canonique. Les dossiers `src/` et `public/`
+du pilote correspondent au working tree canonique. Seul changement applicatif :
+footer « Pilot marketplace. » en mode connecté, « Local demo. » conservé par défaut.
+
+Validation Node.js 22 : lint, TypeScript, 185 tests unitaires et 421 contrôles
+PostgreSQL isolés réussis. Adaptateur : TypeScript et build Worker réussis. L'aperçu
+géré affiche l'accueil illustré, les trois marques partagées et les formulaires
+client/fournisseur. Aucun compte, email réel, paiement ou envoi créé. Le catalogue
+connecté est vide de produits jusqu'aux premières fiches approuvées.
+La preuve compilée du dernier head reste sur les deux jobs de la PR #2.
+
+**Suite bornée :** configurer Site URL et les trois redirections Auth exactes du
+pilote (`/account`, `/sell`, `/account/update-password`), puis SMTP. Vincent doit
+indiquer l'email admin et le domaine acheté ; la question est en attente. Il crée
+et confirme son identité Auth avec son propre mot de passe ; attribuer ensuite
+uniquement cet UUID vérifié par la procédure de confiance. Les essais réels des
+rôles, emails, photos et reprise restent à faire. Voir `REAL-ACCOUNTS.md`.
+Ne pas dupliquer le projet, ouvrir l'audience, modifier les DNS, fusionner la PR
+ou activer un service payant supplémentaire dans cette passe.
 
 ## Projet Supabase pilote créé — 24 décembre
 

@@ -21,8 +21,15 @@ Neuf migrations existantes appliquées et historique aligné ; huit tables RLS,
 les six tables privées refusent l'anonyme, et les diagnostics complets ne signalent
 aucun warning/critical. Aucun utilisateur Auth ni email créé par ces contrôles.
 
-**Prochaine étape :** raccorder une préproduction distincte, configurer les URLs
-Auth et le SMTP puis créer le premier admin via une identité Auth confirmée.
+**Raccordement réalisé le 25 décembre :** [préproduction privée connectée](https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site),
+version 1, réservée au propriétaire. Elle reprend l'accueil illustré et les vrais
+formulaires de comptes ; le footer distingue le pilote du mode local. Builds,
+TypeScript et lectures du catalogue partagé réussis, sans créer d'utilisateur ni
+envoyer d'email. Les données de la démo existante restent locales.
+
+**Prochaine étape :** configurer les URLs Auth exactes et le SMTP puis créer le
+premier admin via une identité Auth confirmée. L'email admin et le domaine acheté
+ont été demandés à Vincent ; ne pas les deviner.
 [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) conserve le projet à réutiliser et la recette
 avec des utilisateurs distincts. Les autres applications et la démo privée
 restent intactes ; aucun domaine, paiement ou production modifié.

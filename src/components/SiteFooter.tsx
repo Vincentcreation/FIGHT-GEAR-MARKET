@@ -10,7 +10,10 @@ export function SiteFooter() {
             Thailand-based suppliers. Gear for every discipline.
           </p>
           <p className="site-footer__note">
-            Local demo. One brand per simulated order.
+            {process.env.NEXT_PUBLIC_FGM_DATA_MODE === "supabase"
+              ? "Pilot marketplace."
+              : "Local demo."}{" "}
+            One brand per simulated order.
           </p>
         </div>
         <div className="site-footer__links">

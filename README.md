@@ -655,9 +655,13 @@ history versions match Git; eight tables have RLS. A real Node.js 22 SDK check
 reads the public seed brands/catalog and confirms anonymous denial on all six
 private tables. Auth requires email confirmation; no real users or emails were
 created. This bootstrap does not validate real-user journeys or Storage uploads.
-The current private review remains in demo mode. Configure a separate staging app
-with this project's publishable configuration and the exact Auth redirects, then
-onboard the first verified administrator. Configure an appropriate
+The existing private review remains in demo mode. A separate [owner-private
+connected pilot](https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site) is now
+published (Sites version 1) with this project's publishable configuration. Its
+footer distinguishes the pilot from the local demo. The illustrated home and
+buyer/supplier forms were checked against the real empty catalog, without signup
+or real email. Configure the exact Auth redirects for this origin, then onboard
+the first verified administrator. Configure an appropriate
 SMTP service before external supplier registration: Supabase's default test sender
 only delivers to project-team addresses; never grant suppliers project access as
 an email-delivery workaround.

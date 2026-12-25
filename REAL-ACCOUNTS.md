@@ -1,9 +1,11 @@
 # FGM — préparation des vrais comptes
 
-État au 24 décembre 2026 : le projet Supabase dédié est créé et ses neuf
-migrations existantes sont appliquées. Les premiers contrôles hébergés sont
-réussis. Le site de revue privé reste en mode `demo` ; aucun utilisateur Auth,
-email réel, paiement ou lancement commercial n'a été créé par cette passe.
+État au 25 décembre 2026 : le projet Supabase dédié et ses neuf migrations sont
+prêts. Une préproduction privée distincte est publiée avec les vrais comptes
+Supabase et le catalogue partagé. Le site de revue existant reste en mode `demo`.
+Les liens Auth, l'envoi d'emails et le premier compte admin restent à finaliser ;
+aucun utilisateur Auth, email réel, paiement ou lancement commercial n'a été créé
+par cette passe.
 Ce document ne vaut pas autorisation de dépense supplémentaire ni de fusion.
 
 ## Parcours préparé
@@ -70,11 +72,35 @@ Contrôles réalisés sur le projet hébergé :
 
 ## Raccordement restant
 
-Retenir une URL de préproduction séparée de la démo existante et un expéditeur
-email utilisable. Le premier administrateur doit créer/confirmer son identité Auth
-et choisir son propre mot de passe avant toute attribution de rôle.
-Les vraies sessions, la réception des emails et les fichiers Storage restent
-à tester avec des identités distinctes. Le domaine Namecheap reste inchangé.
+La préproduction est publiée à [Fight Gear Market — Pilot](https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site),
+réservée au propriétaire. Site `appgprj_6b2e947e4ac48191812dc0c13510338a`, version 1,
+source `607131980773282edbda895eb3fbee5c37ffca00`, déploiement
+`appgdep_6b2e9648058081918c7fa87e7dcba16e` réussi, révision d'environnement 1.
+La clé publishable et les deux autres valeurs publiques sont configurées via
+Sites et dans des fichiers locaux ignorés pour le build. Aucun secret privilégié
+n'est placé dans le code. Les données proviennent du projet existant, sans
+nouvelle branche Supabase, copie de base ou nouvelle migration.
+
+Le wrapper Sites/Vinext et ses dépendances verrouillées reprennent l'adaptateur
+de la démo déjà hébergée. `src/` et `public/` ont été comparés octet par octet au
+dépôt canonique avant publication. Le dépôt canonique conserve Next.js et son
+propre lockfile. Le footer distingue désormais « Pilot marketplace. » du mode
+local ; les commandes restent simulées dans les deux cas.
+
+QA dans l'aperçu géré : accueil avec le combattant, trois marques chargées depuis
+Supabase, catalogue sans fiche publiée, formulaires client/fournisseur avec
+confirmation du mot de passe et accès à la récupération. Aucun formulaire
+d'inscription n'a été soumis et aucun mot de passe n'a été saisi. Cela ne valide
+pas une vraie session ni la réception d'un email. Les builds et TypeScript de
+l'adaptateur sont réussis ; les parcours 375/1440 px restent contrôlés en CI avec
+les services fictifs.
+
+Il reste à configurer un expéditeur email utilisable et les liens Auth exacts.
+L'adresse admin souhaitée et le domaine Namecheap ont été demandés à Vincent.
+Le premier administrateur doit créer/confirmer son identité Auth et choisir son
+propre mot de passe avant toute attribution de rôle. Les vraies sessions, la
+réception des emails et Storage restent à tester avec des identités distinctes.
+Le domaine et les DNS Namecheap restent inchangés.
 
 ## Activation sur l'environnement dédié
 
@@ -82,12 +108,14 @@ Les vraies sessions, la réception des emails et les fichiers Storage restent
    sont déjà appliquées et alignées ; comparer l'historique au dépôt avant toute
    nouvelle intervention. Ne pas les rejouer ni élargir leurs droits. Conserver
    les contrôles du schéma, des fonctions, de RLS et de Storage.
-2. Construire la préproduction avec `NEXT_PUBLIC_FGM_DATA_MODE=supabase`, son URL
-   Supabase et sa clé **publishable**. Ces variables publiques sont intégrées au
-   build. Aucune clé `service_role` ni aucun secret SMTP dans le navigateur, Git,
-   les captures ou les logs. Garder les variables de la démo inchangées.
-3. Configurer l'URL du site et les redirections exactes de cette préproduction :
-   `/account`, `/sell`, `/account/update-password`. Vérifier les modèles de
+2. Raccordement réalisé : `NEXT_PUBLIC_FGM_DATA_MODE=supabase`, URL du projet et
+   clé **publishable**, dans la préproduction privée uniquement. Ces variables
+   sont intégrées au build. Garder les valeurs de la démo inchangées et ne jamais
+   mettre une clé `service_role` ou un secret SMTP dans le navigateur ou Git.
+3. Configurer l'URL du site et les redirections exactes de cette préproduction.
+   Site URL : `https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site`.
+   Autoriser ce même origin avec `/account`, `/sell`, `/account/update-password`.
+   Vérifier les modèles de
    confirmation et récupération, la confirmation email activée, la politique de
    mot de passe et les limites serveur. Éviter les jokers généraux.
 4. Configurer un SMTP adapté aux destinataires du pilote et vérifier l'identité

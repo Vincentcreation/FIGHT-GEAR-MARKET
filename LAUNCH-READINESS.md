@@ -68,6 +68,7 @@ ni réutiliser les bases des autres applications. Les vraies inscriptions, email
 photos et sessions restent à tester. Voir [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md).
 
 - [x] **Projet dédié :** Fight Gear Market — Pilot créé et sain au Canada ; devis annoncé de 10 USD/mois supplémentaires. Cette checklist n'autorise aucun abonnement, option ou service supplémentaire.
+- [x] **Préproduction raccordée :** [pilote privé connecté](https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site), version 1, réservé au propriétaire ; comptes et catalogue reliés au projet FGM, commandes simulées. Le site de démo existant reste inchangé.
 - [ ] **Technique — accès :** configurer et tester Auth/email/Storage sur cet environnement avec un acheteur, le fournisseur, une autre marque et un admin distincts ; rôles attribués par une procédure de confiance, contacts privés inaccessibles au public.
 - [ ] **Technique — migration et reprise :** appliquer les migrations dans l'ordre, vérifier sauvegarde/restauration dans un environnement isolé et conserver un plan de retour arrière. Ne pas modifier une production existante pour la présentation.
 - [ ] **Technique — livraison :** vérifier les URLs de confirmation/récupération, l'expiration des liens, les photos et les parcours mobile sur l'environnement retenu. Les tests HTTP/PostgreSQL isolés ne remplacent pas cette preuve hébergée.
