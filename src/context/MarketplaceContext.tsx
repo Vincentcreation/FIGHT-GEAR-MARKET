@@ -6,43 +6,62 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import {
-  brands,
-  getBrandById,
-  getProductById,
-  getVariant,
-} from "@/data/catalog";
+import { getProductById } from "@/data/catalog";
+import { usePortal } from "@/context/PortalContext";
 import { calcCommission, roundMoney } from "@/lib/money";
+import {
+  BROWSER_STORAGE_WARNING,
+  restoreCart,
+  restoreOrders,
+  writeBrowserJson,
+} from "@/lib/marketplace-storage";
 import {
   COMMISSION_RATES,
   DEFAULT_COMMISSION_RATE,
   type CartItem,
+  type Product,
   type SimulatedOrder,
 } from "@/lib/types";
 
-const CART_KEY = "fgm-demo-cart";
-const RATE_KEY = "fgm-demo-commission-rate";
-const ORDERS_KEY = "fgm-demo-orders";
+type CartLine = CartItem & {
+  lineTotalUsd: number;
+  unitPriceUsd: number;
+  productName: string;
+  variantLabel: string;
+  stock: number;
+};
 
 type MarketplaceContextValue = {
   cart: CartItem[];
+  unavailableCart: CartItem[];
   commissionRate: number;
   orders: SimulatedOrder[];
   hydrated: boolean;
+  storageWarning: string | null;
+  storageRecovered: boolean;
   itemCount: number;
   brandGroups: Array<{
     brandId: string;
     brandName: string;
-    items: Array<CartItem & { lineTotalUsd: number; unitPriceUsd: number; productName: string; variantLabel: string }>;
+    items: CartLine[];
     subtotalUsd: number;
   }>;
   cartSubtotalUsd: number;
   setCommissionRate: (rate: number) => void;
-  addToCart: (productId: string, variantId: string, quantity?: number) => void;
-  updateQuantity: (productId: string, variantId: string, quantity: number) => void;
+  addToCart: (
+    productId: string,
+    variantId: string,
+    quantity?: number,
+  ) => boolean;
+  updateQuantity: (
+    productId: string,
+    variantId: string,
+    quantity: number,
+  ) => boolean;
   removeFromCart: (productId: string, variantId: string) => void;
   clearBrandFromCart: (brandId: string) => void;
   placeOrderForBrand: (input: {
@@ -67,92 +86,158 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
+  const {
+    catalogProducts,
+    mode,
+    hydrated: catalogHydrated,
+    brands: marketplaceBrands,
+  } = usePortal();
+  const cartKey = "fgm-" + mode + "-cart";
+  const rateKey = "fgm-" + mode + "-commission-rate";
+  const ordersKey = "fgm-" + mode + "-orders";
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [commissionRate, setCommissionRateState] = useState(DEFAULT_COMMISSION_RATE);
+  const latestCart = useRef<CartItem[]>([]);
+  const storeCart = useCallback((next: CartItem[]) => {
+    latestCart.current = next;
+    setCart(next);
+  }, []);
+  const [commissionRate, setCommissionRateState] = useState(
+    DEFAULT_COMMISSION_RATE,
+  );
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [storageRecovered, setStorageRecovered] = useState(false);
+  const persist = useCallback((key: string, value: unknown) => {
+    if (!writeBrowserJson(key, value)) setStorageWarning(BROWSER_STORAGE_WARNING);
+  }, []);
+
+  const resolveProduct = useCallback(
+    (productId: string): Product | undefined =>
+      catalogProducts.find((product) => product.id === productId) ??
+      (mode === "demo" ? getProductById(productId) : undefined),
+    [catalogProducts, mode],
+  );
+
+  const resolveVariant = useCallback(
+    (productId: string, variantId: string) =>
+      resolveProduct(productId)?.variants.find(
+        (variant) => variant.id === variantId,
+      ),
+    [resolveProduct],
+  );
 
   useEffect(() => {
-    const savedCart = readJson<CartItem[]>(CART_KEY, []);
-    const savedRate = readJson<number>(RATE_KEY, DEFAULT_COMMISSION_RATE);
-    const savedOrders = readJson<SimulatedOrder[]>(ORDERS_KEY, []);
-    setCart(savedCart);
+    try {
+      const savedCart = restoreCart(window.localStorage.getItem(cartKey));
+      const savedOrders = restoreOrders(window.localStorage.getItem(ordersKey));
+      storeCart(savedCart.value);
+      setOrders(savedOrders.value);
+      setStorageRecovered(savedCart.recovered || savedOrders.recovered);
+    } catch {
+      setStorageWarning(BROWSER_STORAGE_WARNING);
+    }
+    const savedRate = readJson<number>(rateKey, DEFAULT_COMMISSION_RATE);
     setCommissionRateState(
       COMMISSION_RATES.includes(savedRate as (typeof COMMISSION_RATES)[number])
         ? savedRate
         : DEFAULT_COMMISSION_RATE,
     );
-    setOrders(savedOrders);
     setHydrated(true);
-  }, []);
+  }, [cartKey, rateKey, ordersKey, storeCart]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  }, [cart, hydrated]);
+    persist(cartKey, cart);
+  }, [cart, hydrated, cartKey, persist]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(RATE_KEY, JSON.stringify(commissionRate));
-  }, [commissionRate, hydrated]);
+    persist(rateKey, commissionRate);
+  }, [commissionRate, hydrated, rateKey, persist]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
-  }, [orders, hydrated]);
+    persist(ordersKey, orders);
+  }, [orders, hydrated, ordersKey, persist]);
 
   const setCommissionRate = useCallback((rate: number) => {
-    if (!COMMISSION_RATES.includes(rate as (typeof COMMISSION_RATES)[number])) return;
+    if (!COMMISSION_RATES.includes(rate as (typeof COMMISSION_RATES)[number]))
+      return;
     setCommissionRateState(rate);
   }, []);
 
-  const addToCart = useCallback((productId: string, variantId: string, quantity = 1) => {
-    setCart((prev) => {
-      const existing = prev.find(
+  const addToCart = useCallback(
+    (productId: string, variantId: string, quantity = 1) => {
+      const variant = resolveVariant(productId, variantId);
+      const previous = latestCart.current;
+      const existing = previous.find(
         (item) => item.productId === productId && item.variantId === variantId,
       );
-      if (existing) {
-        return prev.map((item) =>
-          item.productId === productId && item.variantId === variantId
-            ? { ...item, quantity: item.quantity + quantity }
-            : item,
-        );
-      }
-      return [...prev, { productId, variantId, quantity }];
-    });
-  }, []);
+      const total = (existing?.quantity ?? 0) + quantity;
+      if (
+        !variant ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1 ||
+        total > variant.stock
+      )
+        return false;
+      storeCart(
+        existing
+          ? previous.map((item) =>
+              item === existing ? { ...item, quantity: total } : item,
+            )
+          : [...previous, { productId, variantId, quantity }],
+      );
+      return true;
+    },
+    [resolveVariant, storeCart],
+  );
 
   const updateQuantity = useCallback(
     (productId: string, variantId: string, quantity: number) => {
-      setCart((prev) => {
-        if (quantity <= 0) {
-          return prev.filter(
-            (item) => !(item.productId === productId && item.variantId === variantId),
-          );
-        }
-        return prev.map((item) =>
+      const variant = resolveVariant(productId, variantId);
+      if (
+        !variant ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1 ||
+        quantity > variant.stock
+      )
+        return false;
+      storeCart(
+        latestCart.current.map((item) =>
           item.productId === productId && item.variantId === variantId
             ? { ...item, quantity }
             : item,
-        );
-      });
+        ),
+      );
+      return true;
     },
-    [],
+    [resolveVariant, storeCart],
   );
 
-  const removeFromCart = useCallback((productId: string, variantId: string) => {
-    setCart((prev) =>
-      prev.filter(
-        (item) => !(item.productId === productId && item.variantId === variantId),
-      ),
-    );
-  }, []);
+  const removeFromCart = useCallback(
+    (productId: string, variantId: string) => {
+      storeCart(
+        latestCart.current.filter(
+          (item) =>
+            !(item.productId === productId && item.variantId === variantId),
+        ),
+      );
+    },
+    [storeCart],
+  );
 
-  const clearBrandFromCart = useCallback((brandId: string) => {
-    setCart((prev) =>
-      prev.filter((item) => getProductById(item.productId)?.brandId !== brandId),
-    );
-  }, []);
+  const clearBrandFromCart = useCallback(
+    (brandId: string) => {
+      storeCart(
+        latestCart.current.filter(
+          (item) => resolveProduct(item.productId)?.brandId !== brandId,
+        ),
+      );
+    },
+    [resolveProduct, storeCart],
+  );
 
   const brandGroups = useMemo(() => {
     const groups = new Map<
@@ -160,22 +245,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       {
         brandId: string;
         brandName: string;
-        items: Array<
-          CartItem & {
-            lineTotalUsd: number;
-            unitPriceUsd: number;
-            productName: string;
-            variantLabel: string;
-          }
-        >;
+        items: CartLine[];
         subtotalUsd: number;
       }
     >();
 
     for (const item of cart) {
-      const product = getProductById(item.productId);
-      const variant = getVariant(item.productId, item.variantId);
-      const brand = product ? getBrandById(product.brandId) : undefined;
+      const product = resolveProduct(item.productId);
+      const variant = resolveVariant(item.productId, item.variantId);
+      const brand = marketplaceBrands.find(
+        (entry) => entry.id === product?.brandId,
+      );
       if (!product || !variant || !brand) continue;
 
       const lineTotalUsd = roundMoney(variant.priceUsd * item.quantity);
@@ -191,6 +271,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         unitPriceUsd: variant.priceUsd,
         productName: product.name,
         variantLabel: variant.label,
+        stock: variant.stock,
       });
       current.subtotalUsd = roundMoney(current.subtotalUsd + lineTotalUsd);
       groups.set(brand.id, current);
@@ -199,10 +280,13 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     return Array.from(groups.values()).sort((a, b) =>
       a.brandName.localeCompare(b.brandName),
     );
-  }, [cart]);
+  }, [cart, resolveProduct, resolveVariant, marketplaceBrands]);
 
   const cartSubtotalUsd = useMemo(
-    () => roundMoney(brandGroups.reduce((sum, group) => sum + group.subtotalUsd, 0)),
+    () =>
+      roundMoney(
+        brandGroups.reduce((sum, group) => sum + group.subtotalUsd, 0),
+      ),
     [brandGroups],
   );
 
@@ -222,8 +306,23 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       destination: string;
     }) => {
       const group = brandGroups.find((entry) => entry.brandId === brandId);
-      const brand = brands.find((entry) => entry.id === brandId);
-      if (!group || !brand || group.items.length === 0) return null;
+      const brand = marketplaceBrands.find((entry) => entry.id === brandId);
+      if (storageWarning || !group || !brand || group.items.length === 0) return null;
+      if (
+        group.items.some(
+          (item) =>
+            !Number.isSafeInteger(item.quantity) ||
+            item.quantity < 1 ||
+            item.quantity > item.stock ||
+            !latestCart.current.some(
+              (current) =>
+                current.productId === item.productId &&
+                current.variantId === item.variantId &&
+                current.quantity === item.quantity,
+            ),
+        )
+      )
+        return null;
 
       const { commissionUsd, sellerPayoutUsd } = calcCommission(
         group.subtotalUsd,
@@ -259,7 +358,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       clearBrandFromCart(brandId);
       return order;
     },
-    [brandGroups, clearBrandFromCart, commissionRate],
+    [brandGroups, clearBrandFromCart, commissionRate, marketplaceBrands, storageWarning],
   );
 
   const getOrder = useCallback(
@@ -269,9 +368,16 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   const value: MarketplaceContextValue = {
     cart,
+    unavailableCart: cart.filter(
+      (item) =>
+        !resolveProduct(item.productId) ||
+        !resolveVariant(item.productId, item.variantId),
+    ),
     commissionRate,
     orders,
-    hydrated,
+    hydrated: hydrated && catalogHydrated,
+    storageWarning,
+    storageRecovered,
     itemCount,
     brandGroups,
     cartSubtotalUsd,
@@ -285,7 +391,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <MarketplaceContext.Provider value={value}>{children}</MarketplaceContext.Provider>
+    <MarketplaceContext.Provider value={value}>
+      {children}
+    </MarketplaceContext.Provider>
   );
 }
 

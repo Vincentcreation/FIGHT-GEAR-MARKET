@@ -1,26 +1,32 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import { DemoBanner } from "@/components/DemoBanner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MarketplaceProvider } from "@/context/MarketplaceContext";
+import { PortalProvider } from "@/context/PortalContext";
+import { DeliveryProvider } from "@/context/DeliveryContext";
+import { SupportProvider } from "@/context/SupportContext";
 import "./globals.css";
 
-const display = Bebas_Neue({
+const display = localFont({
+  src: "./fonts/bebas-neue-latin.woff2",
   weight: "400",
-  subsets: ["latin"],
+  display: "swap",
   variable: "--font-display",
 });
 
-const body = Manrope({
-  subsets: ["latin"],
+const body = localFont({
+  src: "./fonts/manrope-latin-variable.woff2",
+  weight: "200 800",
+  display: "swap",
   variable: "--font-body",
 });
 
 export const metadata: Metadata = {
   title: "Fight Gear Market",
   description:
-    "Local marketplace demo for Thai Muay Thai gear brands — fake catalog, cart, and commission simulation.",
+    "Explore martial arts gear from Thailand-based suppliers. FGM is a preview marketplace built for direct shipping from Thailand to North America and beyond.",
 };
 
 export default function RootLayout({
@@ -31,14 +37,29 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${display.variable} ${body.variable} antialiased`}>
-        <MarketplaceProvider>
-          <div className="shell">
-            <DemoBanner />
-            <SiteHeader />
-            <main className="shell__content">{children}</main>
-            <SiteFooter />
-          </div>
-        </MarketplaceProvider>
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
+        <PortalProvider>
+          <MarketplaceProvider>
+            <DeliveryProvider>
+              <SupportProvider>
+                <div className="shell">
+                  <DemoBanner />
+                  <SiteHeader />
+                  <main
+                    id="main-content"
+                    tabIndex={-1}
+                    className="shell__content"
+                  >
+                    {children}
+                  </main>
+                  <SiteFooter />
+                </div>
+              </SupportProvider>
+            </DeliveryProvider>
+          </MarketplaceProvider>
+        </PortalProvider>
       </body>
     </html>
   );

@@ -1,0 +1,63 @@
+name: Verify marketplace
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.mode }} marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [demo, supabase]
+    env:
+      NEXT_PUBLIC_FGM_DATA_MODE: ${{ matrix.mode }}
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fgm_test
+      ARTIFACTS_DIR: ./artifacts
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run verify:marketplace-storage
+      - run: npm run verify:catalog-import
+      - run: npm run verify:delivery
+      - run: npm run verify:support
+      - run: npm run verify:operations
+      - run: npm run verify:account-access
+      - run: npm run verify:product-details
+      - run: npm run verify:supplier-catalog
+      - run: npm run verify:listing-changes
+      - run: npm run verify:listing-visibility
+      - if: matrix.mode == 'demo'
+        run: npm run verify:supplier-database
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run verify:production
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fgm-review-${{ matrix.mode }}
+          path: artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
