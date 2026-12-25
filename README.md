@@ -660,8 +660,9 @@ connected pilot](https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site) i
 published (Sites version 1) with this project's publishable configuration. Its
 footer distinguishes the pilot from the local demo. The illustrated home and
 buyer/supplier forms were checked against the real empty catalog, without signup
-or real email. Configure the exact Auth redirects for this origin, then onboard
-the first verified administrator. Configure an appropriate
+or real email. The Site URL and three exact Auth redirects are now configured for
+this origin; email confirmation remains required and anonymous sign-ins stay off.
+Onboard the first verified administrator after preparing email delivery. Configure an appropriate
 SMTP service before external supplier registration: Supabase's default test sender
 only delivers to project-team addresses; never grant suppliers project access as
 an email-delivery workaround.

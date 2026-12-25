@@ -29,8 +29,13 @@ client/fournisseur. Aucun compte, email réel, paiement ou envoi créé. Le cata
 connecté est vide de produits jusqu'aux premières fiches approuvées.
 La preuve compilée du dernier head reste sur les deux jobs de la PR #2.
 
-**Suite bornée :** configurer Site URL et les trois redirections Auth exactes du
-pilote (`/account`, `/sell`, `/account/update-password`), puis SMTP. Vincent doit
+Site URL et les trois redirections Auth du pilote (`/account`, `/sell`,
+`/account/update-password`) sont enregistrés et relus dans le tableau de bord
+Supabase. Aucun wildcard. Confirmation email obligatoire, connexions anonymes
+désactivées ; autres réglages laissés inchangés. La page Emails confirme le
+service intégré, sans SMTP personnalisé ni émission d'email pendant la revue.
+
+**Suite bornée :** configurer le SMTP. Vincent doit
 indiquer l'email admin et le domaine acheté ; la question est en attente. Il crée
 et confirme son identité Auth avec son propre mot de passe ; attribuer ensuite
 uniquement cet UUID vérifié par la procédure de confiance. Les essais réels des

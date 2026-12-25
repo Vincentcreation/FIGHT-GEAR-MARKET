@@ -27,8 +27,11 @@ formulaires de comptes ; le footer distingue le pilote du mode local. Builds,
 TypeScript et lectures du catalogue partagé réussis, sans créer d'utilisateur ni
 envoyer d'email. Les données de la démo existante restent locales.
 
-**Prochaine étape :** configurer les URLs Auth exactes et le SMTP puis créer le
-premier admin via une identité Auth confirmée. L'email admin et le domaine acheté
+Site URL et les trois redirections Auth exactes sont également enregistrés et
+relus dans Supabase, confirmation obligatoire conservée.
+
+**Prochaine étape :** configurer le SMTP puis créer le premier admin via une
+identité Auth confirmée. L'email admin et le domaine acheté
 ont été demandés à Vincent ; ne pas les deviner.
 [REAL-ACCOUNTS.md](./REAL-ACCOUNTS.md) conserve le projet à réutiliser et la recette
 avec des utilisateurs distincts. Les autres applications et la démo privée

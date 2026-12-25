@@ -3,7 +3,7 @@
 État au 25 décembre 2026 : le projet Supabase dédié et ses neuf migrations sont
 prêts. Une préproduction privée distincte est publiée avec les vrais comptes
 Supabase et le catalogue partagé. Le site de revue existant reste en mode `demo`.
-Les liens Auth, l'envoi d'emails et le premier compte admin restent à finaliser ;
+Les liens Auth sont configurés ; l'envoi d'emails et le premier compte admin restent à finaliser ;
 aucun utilisateur Auth, email réel, paiement ou lancement commercial n'a été créé
 par cette passe.
 Ce document ne vaut pas autorisation de dépense supplémentaire ni de fusion.
@@ -95,7 +95,14 @@ pas une vraie session ni la réception d'un email. Les builds et TypeScript de
 l'adaptateur sont réussis ; les parcours 375/1440 px restent contrôlés en CI avec
 les services fictifs.
 
-Il reste à configurer un expéditeur email utilisable et les liens Auth exacts.
+L'URL du site et ses trois retours Auth exacts ont été enregistrés et relus dans
+Supabase le 25 décembre : `/account`, `/sell`, `/account/update-password`, tous
+sous l'origin du pilote privé. Aucun wildcard ajouté. La confirmation email reste
+obligatoire et les connexions anonymes sont désactivées. Les modèles et la
+politique serveur n'ont pas été modifiés. La page Emails confirme que l'envoi
+utilise encore le service intégré ; aucun SMTP personnalisé n'est activé.
+
+Il reste à configurer un expéditeur email utilisable.
 L'adresse admin souhaitée et le domaine Namecheap ont été demandés à Vincent.
 Le premier administrateur doit créer/confirmer son identité Auth et choisir son
 propre mot de passe avant toute attribution de rôle. Les vraies sessions, la
@@ -112,10 +119,11 @@ Le domaine et les DNS Namecheap restent inchangés.
    clé **publishable**, dans la préproduction privée uniquement. Ces variables
    sont intégrées au build. Garder les valeurs de la démo inchangées et ne jamais
    mettre une clé `service_role` ou un secret SMTP dans le navigateur ou Git.
-3. Configurer l'URL du site et les redirections exactes de cette préproduction.
+3. URL du site et redirections exactes configurées et relues dans Supabase.
    Site URL : `https://fight-gear-market-pilot.jocosegoldfish3.chatgpt.site`.
-   Autoriser ce même origin avec `/account`, `/sell`, `/account/update-password`.
-   Vérifier les modèles de
+   Ce même origin est autorisé avec `/account`, `/sell`, `/account/update-password`.
+   La confirmation email est activée et les connexions anonymes désactivées.
+   Il reste à tester les modèles de
    confirmation et récupération, la confirmation email activée, la politique de
    mot de passe et les limites serveur. Éviter les jokers généraux.
 4. Configurer un SMTP adapté aux destinataires du pilote et vérifier l'identité
